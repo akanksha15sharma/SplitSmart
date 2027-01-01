@@ -18,23 +18,24 @@ export function DashboardInsights({
   onAddExpense: () => void;
 }) {
   const { groups, expenses } = useStore();
+  const activeGroups = groups.filter((g) => !g.archivedAt);
   if (!expenses.length)
     return (
       <section className="getting-started">
         <div>
           <span className="eyebrow">YOUR WORKSPACE, FROM THE GROUND UP</span>
           <h2>
-            {groups.length
+            {activeGroups.length
               ? "Your people are here. Add the first expense."
               : "Good things start with your people."}
           </h2>
           <p>
-            {groups.length
+            {activeGroups.length
               ? "Dinner, groceries, or the start of an adventure. Record what you paid and we’ll handle each share."
               : "Make a group for the people you share spending with. Your balances will appear when you add an expense."}
           </p>
-          <Button onClick={groups.length ? onAddExpense : onCreateGroup}>
-            {groups.length
+          <Button onClick={activeGroups.length ? onAddExpense : onCreateGroup}>
+            {activeGroups.length
               ? "Add your first expense"
               : "Create your first group"}
             <ArrowRight size={16} />
@@ -47,9 +48,9 @@ export function DashboardInsights({
             </span>
             Your workspace is ready
           </li>
-          <li className={groups.length ? "done" : ""}>
+          <li className={activeGroups.length ? "done" : ""}>
             <span>
-              {groups.length ? <Check size={15} /> : <Users size={15} />}
+              {activeGroups.length ? <Check size={15} /> : <Users size={15} />}
             </span>
             Bring your people together
           </li>

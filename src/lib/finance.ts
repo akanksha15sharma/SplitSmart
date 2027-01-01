@@ -1,6 +1,6 @@
 import type { AppData } from "../types";
 export function balances(data: AppData, groupId?: string) {
-  const result: Record<string, number> = {};
+  const result: Record<string, number> = Object.create(null);
   const add = (name: string, cents: number) => {
     result[name] = (result[name] || 0) + cents;
   };

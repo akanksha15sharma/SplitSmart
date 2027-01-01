@@ -53,6 +53,7 @@ export function makeGroup(
     color: ["sage", "peach", "lavender"][index % 3],
     members,
     description: "",
+    category: "custom",
   };
 }
 export function validateProfile(name: string) {

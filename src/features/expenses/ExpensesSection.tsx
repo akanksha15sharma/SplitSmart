@@ -1,4 +1,6 @@
-import { initials, personLabel } from "../../lib/workspace";
+import { useState } from "react";
+import { memberName, memberLabel } from "../../lib/groups";
+import { initials } from "../../lib/workspace";
 import { EmptyState } from "../../components/EmptyState";
 import { NavLink } from "react-router-dom";
 import {
@@ -22,6 +24,7 @@ import { categories } from "./constants";
 const categoryIcons = [Utensils, Plane, ShoppingBag, House, Popcorn, Receipt];
 export function ExpensesSection({
   overview,
+  lockedGroup,
   filter,
   setFilter,
   query,
@@ -31,6 +34,7 @@ export function ExpensesSection({
   onEdit,
 }: {
   overview: boolean;
+  lockedGroup?: string;
   filter: string;
   setFilter: (id: string) => void;
   query: string;
@@ -40,12 +44,34 @@ export function ExpensesSection({
   onEdit: (e: Expense) => void;
 }) {
   const { groups, expenses, profile } = useStore();
+  const [historyCategory, setHistoryCategory] = useState("all");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [person, setPerson] = useState("all");
+  const invalidRange = !!(startDate && endDate && startDate > endDate);
+  const hasHistoryFilters =
+    !!lockedGroup &&
+    (historyCategory !== "all" || !!startDate || !!endDate || person !== "all");
+  const actualFilter = lockedGroup || filter;
+  const selectedGroup = groups.find((g) => g.id === actualFilter);
   const page = overview ? "overview" : "expenses";
   const visible = expenses
     .filter(
       (e) =>
-        (filter === "all" || e.groupId === filter) &&
-        `${e.title} ${e.paidBy} ${e.category}`
+        (actualFilter === "all" || e.groupId === actualFilter) &&
+        (!lockedGroup ||
+          (!invalidRange &&
+            (historyCategory === "all" || e.category === historyCategory) &&
+            (!startDate || e.date >= startDate) &&
+            (!endDate || e.date <= endDate) &&
+            (person === "all" ||
+              e.paidBy === person ||
+              e.participants.includes(person)))) &&
+        `${e.title} ${memberName(
+          groups.find((g) => g.id === e.groupId),
+          e.paidBy,
+          profile,
+        )} ${e.category}`
           .toLowerCase()
           .includes(query.toLowerCase()),
     )
@@ -54,7 +80,13 @@ export function ExpensesSection({
     <section className="expenses-section">
       <div className="section-title">
         <div>
-          <h2>{page === "overview" ? "Recent activity" : "All expenses"}</h2>
+          <h2>
+            {lockedGroup
+              ? "Expense history"
+              : page === "overview"
+                ? "Recent activity"
+                : "All expenses"}
+          </h2>
           <p>The little things, all accounted for.</p>
         </div>
         {page === "overview" ? (
@@ -66,7 +98,9 @@ export function ExpensesSection({
           <Button
             variant="outline"
             onClick={exportCSV}
-            disabled={!expenses.length}
+            disabled={
+              !expenses.some((e) => !lockedGroup || e.groupId === lockedGroup)
+            }
           >
             <Download size={16} />
             Export CSV
@@ -84,24 +118,94 @@ export function ExpensesSection({
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          <select
-            aria-label="Filter by group"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">All groups</option>
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
+          {!lockedGroup && (
+            <select
+              aria-label="Filter by group"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option value="all">All groups</option>
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
+        {lockedGroup && (
+          <div className="history-filters">
+            <label>
+              Category
+              <select
+                aria-label="History category"
+                value={historyCategory}
+                onChange={(e) => setHistoryCategory(e.target.value)}
+              >
+                <option value="all">All categories</option>
+                {categories.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Member
+              <select
+                aria-label="History member"
+                value={person}
+                onChange={(e) => setPerson(e.target.value)}
+              >
+                <option value="all">All members</option>
+                {selectedGroup?.members.map((id) => (
+                  <option key={id} value={id}>
+                    {memberLabel(selectedGroup, id, profile)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              From
+              <input
+                aria-label="History start date"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+              />
+            </label>
+            <label>
+              To
+              <input
+                aria-label="History end date"
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+              />
+            </label>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setQuery("");
+                setHistoryCategory("all");
+                setPerson("all");
+                setStartDate("");
+                setEndDate("");
+              }}
+            >
+              Reset filters
+            </Button>
+            {invalidRange && (
+              <p className="form-error" role="alert">
+                Choose an end date on or after the start date.
+              </p>
+            )}
+          </div>
+        )}
         <div className="table-scroll">
           <table>
             <caption>
               Shared expenses, their groups, payers, totals, and your shares.
-              Select a description to edit.
+              Select a description to view details or edit an active group’s
+              expense.
             </caption>
             <thead>
               <tr>
@@ -133,7 +237,7 @@ export function ExpensesSection({
                             event.stopPropagation();
                             onEdit(e);
                           }}
-                          aria-label={`Edit ${e.title}`}
+                          aria-label={`${group?.archivedAt ? "View" : "Edit"} ${e.title}`}
                         >
                           <span
                             className={`expense-category category-${categories.indexOf(e.category)}`}
@@ -165,13 +269,9 @@ export function ExpensesSection({
                           <span
                             className={`avatar ${e.paidBy === "You" ? "you" : "avatar-1"}`}
                           >
-                            {initials(
-                              e.paidBy === "You"
-                                ? profile?.name || "You"
-                                : e.paidBy,
-                            )}
+                            {initials(memberName(group, e.paidBy, profile))}
                           </span>
-                          {personLabel(e.paidBy, profile)}
+                          {memberLabel(group, e.paidBy, profile)}
                         </span>
                       </td>
                       <td className="amount-cell" data-label="Amount">
@@ -193,31 +293,48 @@ export function ExpensesSection({
               title={
                 query
                   ? "No expenses match your search"
-                  : expenses.length && filter !== "all"
-                    ? "This group has a clean slate"
-                    : "Your first expense starts here"
+                  : hasHistoryFilters
+                    ? "No expenses match these filters"
+                    : expenses.length && actualFilter !== "all"
+                      ? "This group has a clean slate"
+                      : "Your first expense starts here"
               }
               description={
                 query
                   ? "Try another description, person, or category. You can also clear your filters."
-                  : groups.length
-                    ? "Add something you’ve shared. Choose who paid and who joined in—we’ll calculate each person’s share."
-                    : "Create a group first, then record a shared expense. Your spending and balances will grow from real entries."
+                  : hasHistoryFilters
+                    ? "Try another category, member, or date range. Resetting the filters will show the full group history."
+                    : selectedGroup?.archivedAt
+                      ? "This archived group has no expenses. Restore it from its group page to add new ones."
+                      : groups.length
+                        ? "Add something you’ve shared. Choose who paid and who joined in—we’ll calculate each person’s share."
+                        : "Create a group first, then record a shared expense. Your spending and balances will grow from real entries."
               }
               action={
                 query
                   ? "Clear search and filters"
-                  : groups.length
-                    ? "Add your first expense"
-                    : "Create your first group"
+                  : hasHistoryFilters
+                    ? "Reset history filters"
+                    : selectedGroup?.archivedAt
+                      ? undefined
+                      : groups.some((g) => !g.archivedAt)
+                        ? "Add your first expense"
+                        : "Create your first group"
               }
               onAction={
                 query
                   ? () => {
                       setQuery("");
-                      setFilter("all");
+                      if (!lockedGroup) setFilter("all");
                     }
-                  : openExpense
+                  : hasHistoryFilters
+                    ? () => {
+                        setHistoryCategory("all");
+                        setPerson("all");
+                        setStartDate("");
+                        setEndDate("");
+                      }
+                    : openExpense
               }
             />
           )}

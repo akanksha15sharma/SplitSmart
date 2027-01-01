@@ -1,4 +1,23 @@
+export type GroupCategory =
+  "roommates" | "trip" | "couple" | "family" | "custom";
+export interface MemberProfile {
+  name: string;
+  email?: string;
+  note?: string;
+  avatar?: string;
+  removedAt?: string;
+}
+export interface GroupBudget {
+  amount: number;
+  period: "monthly" | "total";
+}
 export interface Group {
+  category?: GroupCategory;
+  customCategory?: string;
+  coverImage?: string;
+  budget?: GroupBudget;
+  archivedAt?: string;
+  memberProfiles?: Record<string, MemberProfile>;
   id: string;
   name: string;
   emoji: string;

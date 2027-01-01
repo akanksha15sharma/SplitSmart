@@ -91,7 +91,11 @@ it("starts empty, completes optional onboarding, creates a group, and calculates
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
-  fireEvent.click(screen.getByRole("link", { name: "Overview" }));
+  fireEvent.click(
+    within(
+      screen.getByRole("navigation", { name: "Workspace navigation" }),
+    ).getByRole("link", { name: "Overview" }),
+  );
   expect(
     within(screen.getByRole("region", { name: "Balance summary" })).getByText(
       "$8.00",

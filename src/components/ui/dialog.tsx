@@ -7,21 +7,35 @@ export function Dialog({
   title,
   description,
   children,
+  busy = false,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   title: string;
   description: string;
   children: ReactNode;
+  busy?: boolean;
 }) {
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
         <D.Overlay className="dialog-overlay" />
-        <D.Content className="dialog-content">
+        <D.Content
+          className="dialog-content"
+          onEscapeKeyDown={(event) => {
+            if (busy) event.preventDefault();
+          }}
+          onInteractOutside={(event) => {
+            if (busy) event.preventDefault();
+          }}
+        >
           <D.Title>{title}</D.Title>
           <D.Description>{description}</D.Description>
-          <D.Close className="dialog-close" aria-label="Close dialog">
+          <D.Close
+            disabled={busy}
+            className="dialog-close"
+            aria-label="Close dialog"
+          >
             <X size={20} />
           </D.Close>
           {children}

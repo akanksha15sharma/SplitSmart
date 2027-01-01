@@ -22,7 +22,7 @@ export default function App() {
       "/balances": "Your balances",
       "/settings": "Workspace settings",
     };
-    document.title = `${titles[pathname] || "Page not found"} · SplitSmart`;
+    document.title = `${titles[pathname] || (pathname.startsWith("/groups/") ? "Group workspace" : "Page not found")} · SplitSmart`;
   }, [pathname]);
   useEffect(() => {
     void init();
@@ -76,11 +76,16 @@ export default function App() {
       />
       <Route path="/welcome" element={<Landing {...themeProps} />} />
       <Route path="/onboarding" element={<Onboarding />} />
-      {["dashboard", "groups", "expenses", "balances", "settings"].map(
-        (path) => (
-          <Route key={path} path={`/${path}`} element={protectedWorkspace} />
-        ),
-      )}
+      {[
+        "dashboard",
+        "groups",
+        "groups/:groupId",
+        "expenses",
+        "balances",
+        "settings",
+      ].map((path) => (
+        <Route key={path} path={`/${path}`} element={protectedWorkspace} />
+      ))}
       <Route
         path="*"
         element={

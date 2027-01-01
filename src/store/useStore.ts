@@ -1,7 +1,24 @@
+import {
+  activeMembers,
+  assertRemovedMembersSettled,
+  requireGroup,
+  validateGroupDetails,
+  validateMember,
+  memberName,
+  memberProfile,
+} from "../lib/groups";
+import { balances } from "../lib/finance";
 import { debts } from "../lib/finance";
 import { mergeBackup } from "../lib/backup";
 import { create } from "zustand";
-import type { AppData, Expense, Group, Settlement, Profile } from "../types";
+import type {
+  AppData,
+  Expense,
+  Group,
+  Settlement,
+  Profile,
+  MemberProfile,
+} from "../types";
 import {
   emptyWorkspace,
   validateProfile,
@@ -19,6 +36,30 @@ export interface State extends AppData {
   saveExpense: (expense: Expense) => Promise<void>;
   deleteExpense: (id: string) => Promise<void>;
   addGroup: (group: Group) => Promise<void>;
+  updateGroup: (
+    id: string,
+    patch: Partial<
+      Pick<
+        Group,
+        | "name"
+        | "description"
+        | "emoji"
+        | "color"
+        | "category"
+        | "customCategory"
+        | "coverImage"
+        | "budget"
+      >
+    >,
+  ) => Promise<void>;
+  archiveGroup: (id: string, archived: boolean) => Promise<void>;
+  saveMember: (
+    groupId: string,
+    id: string | undefined,
+    profile: MemberProfile,
+  ) => Promise<void>;
+  removeMember: (groupId: string, id: string) => Promise<void>;
+  restoreMember: (groupId: string, id: string) => Promise<void>;
   settle: (settlement: Settlement) => Promise<void>;
 }
 // A factory keeps initialization and write queues isolated in tests and future workspaces.
@@ -106,20 +147,186 @@ export function createWorkspaceStore() {
         }),
       saveExpense: (e) =>
         persist((current) => {
-          if (!current.groups.some((g) => g.id === e.groupId))
-            throw new Error("Choose an existing group.");
-          return {
+          const g = requireGroup(current, e.groupId);
+          const previous = current.expenses.find((x) => x.id === e.id);
+          if (previous) {
+            requireGroup(current, previous.groupId);
+          }
+          if (
+            !g.members.includes(e.paidBy) ||
+            !e.participants.length ||
+            e.participants.some((id) => !g.members.includes(id)) ||
+            new Set(e.participants).size !== e.participants.length
+          )
+            throw new Error("Choose valid group members for this expense.");
+          const inactive = [e.paidBy, ...e.participants].filter(
+            (id) => !activeMembers(g).includes(id),
+          );
+          if (
+            inactive.some(
+              (id) =>
+                !previous ||
+                previous.groupId !== g.id ||
+                !(previous.paidBy === id || previous.participants.includes(id)),
+            )
+          )
+            throw new Error(
+              "Restore removed members before including them in new expenses.",
+            );
+          const next = {
             ...current,
             expenses: [e, ...current.expenses.filter((x) => x.id !== e.id)],
           };
+          assertRemovedMembersSettled(next, g.id);
+          if (previous && previous.groupId !== g.id)
+            assertRemovedMembersSettled(next, previous.groupId);
+          return next;
         }),
       deleteExpense: (id) =>
-        persist((current) => ({
-          ...current,
-          expenses: current.expenses.filter((e) => e.id !== id),
-        })),
+        persist((current) => {
+          const old = current.expenses.find((e) => e.id === id);
+          if (!old) return current;
+          requireGroup(current, old.groupId);
+          const next = {
+            ...current,
+            expenses: current.expenses.filter((e) => e.id !== id),
+          };
+          assertRemovedMembersSettled(next, old.groupId);
+          return next;
+        }),
       addGroup: (g) =>
-        persist((current) => ({ ...current, groups: [...current.groups, g] })),
+        persist((current) => {
+          validateGroupDetails(g);
+          return { ...current, groups: [...current.groups, g] };
+        }),
+      updateGroup: (id, patch) =>
+        persist((current) => {
+          const g = requireGroup(current, id);
+          const updated = {
+            ...g,
+            ...patch,
+            name: (patch.name ?? g.name).trim(),
+          };
+          validateGroupDetails(updated);
+          return {
+            ...current,
+            groups: current.groups.map((group) =>
+              group.id === id ? updated : group,
+            ),
+          };
+        }),
+      archiveGroup: (id, archived) =>
+        persist((current) => {
+          const g = requireGroup(current, id, false);
+          return {
+            ...current,
+            groups: current.groups.map((group) =>
+              group.id === g.id
+                ? {
+                    ...group,
+                    archivedAt: archived ? new Date().toISOString() : undefined,
+                  }
+                : group,
+            ),
+          };
+        }),
+      saveMember: (groupId, id, input) =>
+        persist((current) => {
+          const g = requireGroup(current, groupId);
+          if (id && !g.members.includes(id))
+            throw new Error("This member could not be found.");
+          if (!id && activeMembers(g).length >= 30)
+            throw new Error("A group can have up to 30 active members.");
+          const detail = validateMember(
+            id === "You"
+              ? { ...input, name: memberName(g, "You", current.profile) }
+              : input,
+          );
+          if (
+            id !== "You" &&
+            g.members.some(
+              (key) =>
+                key !== id &&
+                memberName(g, key, current.profile).toLocaleLowerCase() ===
+                  detail.name.toLocaleLowerCase(),
+            )
+          )
+            throw new Error(
+              "A member already uses this name. Edit or restore their existing profile.",
+            );
+          const key = id || `member:${crypto.randomUUID()}`;
+          const updated = {
+            ...g,
+            members: id ? g.members : [...g.members, key],
+            memberProfiles: {
+              ...g.memberProfiles,
+              [key]: {
+                ...detail,
+                removedAt: memberProfile(g, key)?.removedAt,
+              },
+            },
+          };
+          return {
+            ...current,
+            groups: current.groups.map((group) =>
+              group.id === groupId ? updated : group,
+            ),
+          };
+        }),
+      removeMember: (groupId, id) =>
+        persist((current) => {
+          const g = requireGroup(current, groupId);
+          if (id === "You")
+            throw new Error("You cannot remove yourself from your workspace.");
+          if (!g.members.includes(id))
+            throw new Error("This member could not be found.");
+          if (Math.round((balances(current, groupId)[id] || 0) * 100) !== 0)
+            throw new Error(
+              "Settle this member’s outstanding balance before removing them.",
+            );
+          const updated = {
+            ...g,
+            memberProfiles: {
+              ...g.memberProfiles,
+              [id]: {
+                name: memberName(g, id, current.profile),
+                ...memberProfile(g, id),
+                removedAt: new Date().toISOString(),
+              },
+            },
+          };
+          return {
+            ...current,
+            groups: current.groups.map((group) =>
+              group.id === groupId ? updated : group,
+            ),
+          };
+        }),
+      restoreMember: (groupId, id) =>
+        persist((current) => {
+          const g = requireGroup(current, groupId);
+          if (!g.members.includes(id))
+            throw new Error("This member could not be found.");
+          if (activeMembers(g).length >= 30)
+            throw new Error("A group can have up to 30 active members.");
+          const updated = {
+            ...g,
+            memberProfiles: {
+              ...g.memberProfiles,
+              [id]: {
+                name: memberName(g, id, current.profile),
+                ...memberProfile(g, id),
+                removedAt: undefined,
+              },
+            },
+          };
+          return {
+            ...current,
+            groups: current.groups.map((group) =>
+              group.id === groupId ? updated : group,
+            ),
+          };
+        }),
       settle: (s) =>
         persist((current) => {
           const outstanding = debts(current, s.groupId).find(

@@ -1,4 +1,4 @@
-import { personLabel } from "../../lib/workspace";
+import { activeMembers, memberLabel } from "../../lib/groups";
 import { categories } from "./constants";
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
@@ -17,15 +17,57 @@ export function ExpenseForm({
 }) {
   const { groups, profile, saveExpense, deleteExpense } = useStore();
   const [groupId, setGroup] = useState(
-    expense?.groupId || initialGroup || groups[0]?.id || "",
+    expense?.groupId ||
+      initialGroup ||
+      groups.find((g) => !g.archivedAt)?.id ||
+      "",
   );
   const group = groups.find((g) => g.id === groupId);
+  const historical =
+    expense?.groupId === groupId
+      ? [expense.paidBy, ...expense.participants]
+      : [];
+  const available = group
+    ? group.members.filter(
+        (id) => activeMembers(group).includes(id) || historical.includes(id),
+      )
+    : [];
   const [paidBy, setPaidBy] = useState(expense?.paidBy || "You");
   const [people, setPeople] = useState(
-    expense?.participants || group?.members || [],
+    expense?.participants || (group ? activeMembers(group) : []),
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  if (group?.archivedAt)
+    return (
+      <div className="archived-expense">
+        <p className="archive-notice">
+          This group is archived. Restore the group before changing its
+          financial history.
+        </p>
+        <dl>
+          <dt>Expense</dt>
+          <dd>{expense?.title}</dd>
+          <dt>Amount</dt>
+          <dd>
+            {expense?.amount.toLocaleString("en-US", {
+              style: "currency",
+              currency: "USD",
+            })}
+          </dd>
+          <dt>Paid by</dt>
+          <dd>{memberLabel(group, paidBy, profile)}</dd>
+          <dt>Shared by</dt>
+          <dd>
+            {people.map((id) => memberLabel(group, id, profile)).join(", ")}
+          </dd>
+          <dt>Date</dt>
+          <dd>{expense?.date}</dd>
+          <dt>Category</dt>
+          <dd>{expense?.category}</dd>
+        </dl>
+      </div>
+    );
   return (
     <form
       onSubmit={async (e) => {
@@ -63,8 +105,12 @@ export function ExpenseForm({
             date: String(f.get("date")),
           });
           onDone();
-        } catch {
-          setError("Could not save. Please try again.");
+        } catch (cause) {
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Could not save. Please try again.",
+          );
         } finally {
           setBusy(false);
         }
@@ -110,15 +156,17 @@ export function ExpenseForm({
           onChange={(e) => {
             const g = groups.find((g) => g.id === e.target.value)!;
             setGroup(g.id);
-            setPeople(g.members);
+            setPeople(activeMembers(g));
             setPaidBy("You");
           }}
         >
-          {groups.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.name}
-            </option>
-          ))}
+          {groups
+            .filter((g) => !g.archivedAt)
+            .map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
         </select>
       </label>
       <label>
@@ -132,15 +180,17 @@ export function ExpenseForm({
       <label className="full">
         Paid by
         <select value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
-          {group?.members.map((m) => (
-            <option key={m}>{m}</option>
+          {available.map((m) => (
+            <option key={m} value={m}>
+              {memberLabel(group, m, profile)}
+            </option>
           ))}
         </select>
       </label>
       <fieldset className="full">
         <legend>Split equally between</legend>
         <div className="people-checks">
-          {group?.members.map((m) => (
+          {available.map((m) => (
             <label key={m}>
               <input
                 type="checkbox"
@@ -153,7 +203,7 @@ export function ExpenseForm({
                   )
                 }
               />
-              {personLabel(m, profile)}
+              {memberLabel(group, m, profile)}
             </label>
           ))}
         </div>
@@ -174,8 +224,12 @@ export function ExpenseForm({
               try {
                 await deleteExpense(expense.id);
                 onDone();
-              } catch {
-                setError("Could not delete. Please try again.");
+              } catch (cause) {
+                setError(
+                  cause instanceof Error
+                    ? cause.message
+                    : "Could not delete. Please try again.",
+                );
               } finally {
                 setBusy(false);
               }

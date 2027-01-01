@@ -1,3 +1,5 @@
+import { groupCategories } from "../../lib/groups";
+import type { GroupCategory } from "../../types";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import {
@@ -19,6 +21,7 @@ export function Onboarding() {
   const [name, setName] = useState("");
   const [groupName, setGroupName] = useState("");
   const [members, setMembers] = useState("");
+  const [category, setCategory] = useState<GroupCategory>("custom");
   const [emoji, setEmoji] = useState("🏡");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -31,7 +34,10 @@ export function Onboarding() {
         ? makeGroup(groupName, members, emoji, store.groups.length, clean)
         : undefined;
       setBusy(true);
-      await store.completeOnboarding(clean, group);
+      await store.completeOnboarding(
+        clean,
+        group ? { ...group, category } : undefined,
+      );
       navigate("/dashboard", { replace: true });
     } catch (cause) {
       setError(
@@ -167,6 +173,21 @@ export function Onboarding() {
                     maxLength={50}
                     placeholder="e.g. Our apartment"
                   />
+                </label>
+                <label>
+                  Group category
+                  <select
+                    value={category}
+                    onChange={(e) =>
+                      setCategory(e.target.value as GroupCategory)
+                    }
+                  >
+                    {groupCategories.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <div className="onboarding-inline">
                   <label>

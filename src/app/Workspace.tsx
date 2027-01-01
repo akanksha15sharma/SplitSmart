@@ -1,6 +1,8 @@
+import { GroupDetail } from "../features/groups/GroupDetail";
+import { memberLabel, memberName } from "../lib/groups";
 import { useMobileNavigation } from "../hooks/useMobileNavigation";
 import { downloadFile } from "../lib/backup";
-import { initials, personLabel } from "../lib/workspace";
+import { initials } from "../lib/workspace";
 import { EmptyState } from "../components/EmptyState";
 import { GroupForm } from "../features/groups/GroupForm";
 import { SettingsPanel } from "../features/settings/SettingsPanel";
@@ -14,6 +16,7 @@ import {
   useLocation,
   useNavigate,
   useSearchParams,
+  useParams,
 } from "react-router-dom";
 import {
   ArrowRight,
@@ -58,7 +61,13 @@ export default function Workspace({
   const avatar = initials(name);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const page = pathname === "/dashboard" ? "overview" : pathname.slice(1);
+  const { groupId: detailId } = useParams();
+  const page = detailId
+    ? "group-detail"
+    : pathname === "/dashboard"
+      ? "overview"
+      : pathname.slice(1);
+  const activeGroups = groups.filter((g) => !g.archivedAt);
   const [menu, setMenu] = useState(false);
   const { mobile, sidebar } = useMobileNavigation(menu, () => setMenu(false));
   const [query, setQuery] = useState("");
@@ -70,7 +79,7 @@ export default function Workspace({
   const setFilter = (id: string) =>
     setSearchParams(id === "all" ? {} : { group: id });
   const selectGroup = (id: string) =>
-    navigate(`/expenses?group=${encodeURIComponent(id)}`);
+    navigate(`/groups/${encodeURIComponent(id)}`);
   const [expenseModal, setExpenseModal] = useState(false);
   const [edit, setEdit] = useState<Expense>();
   const [groupModal, setGroupModal] = useState(false);
@@ -103,7 +112,7 @@ export default function Workspace({
     expenses.reduce((s, e) => s + Math.round(e.amount * 100), 0) / 100;
   const openExpense = () => {
     setEdit(undefined);
-    if (!groups.length) {
+    if (!activeGroups.length) {
       setGroupModal(true);
       return;
     }
@@ -120,8 +129,20 @@ export default function Workspace({
           e.title,
           e.amount.toFixed(2),
           groups.find((g) => g.id === e.groupId)?.name || "",
-          e.paidBy,
-          e.participants.join("; "),
+          memberName(
+            groups.find((g) => g.id === e.groupId),
+            e.paidBy,
+            profile,
+          ),
+          e.participants
+            .map((key) =>
+              memberName(
+                groups.find((g) => g.id === e.groupId),
+                key,
+                profile,
+              ),
+            )
+            .join("; "),
         ]
           .map((v) => escape(String(v)))
           .join(","),
@@ -184,7 +205,7 @@ export default function Workspace({
               onClick={() => setMenu(false)}
               end
               className={({ isActive }) =>
-                `nav-link ${isActive ? "active" : ""}`
+                `nav-link ${isActive || (l.to === "/groups" && detailId) ? "active" : ""}`
               }
             >
               <l.icon size={19} />
@@ -208,11 +229,13 @@ export default function Workspace({
               <Plus size={15} />
             </button>
           </div>
-          {groups.map((g) => (
+          {activeGroups.map((g) => (
             <button
               className="mini-group"
               aria-current={
-                page === "expenses" && filter === g.id ? "page" : undefined
+                detailId === g.id || (page === "expenses" && filter === g.id)
+                  ? "page"
+                  : undefined
               }
               key={g.id}
               onClick={() => {
@@ -286,15 +309,17 @@ export default function Workspace({
             <span>Workspace</span>
             <span className="slash">/</span>
             <strong>
-              {page === "overview"
-                ? "Overview"
-                : page === "groups"
-                  ? "My groups"
-                  : page === "expenses"
-                    ? "All expenses"
-                    : page === "balances"
-                      ? "Balances"
-                      : "Settings"}
+              {page === "group-detail"
+                ? groups.find((g) => g.id === detailId)?.name
+                : page === "overview"
+                  ? "Overview"
+                  : page === "groups"
+                    ? "My groups"
+                    : page === "expenses"
+                      ? "All expenses"
+                      : page === "balances"
+                        ? "Balances"
+                        : "Settings"}
             </strong>
           </div>
           <div className="topbar-right">
@@ -319,42 +344,59 @@ export default function Workspace({
             </div>
           )}
           <>
-            <div className="page-heading">
-              <div>
-                <div className="eyebrow">
-                  A LITTLE LESS OWING. A LOT MORE LIVING.
+            {page !== "group-detail" && (
+              <div className="page-heading">
+                <div>
+                  <div className="eyebrow">
+                    A LITTLE LESS OWING. A LOT MORE LIVING.
+                  </div>
+                  <h1>
+                    {page === "overview"
+                      ? `Welcome${expenses.length ? " back" : ""}, ${name.split(" ")[0]}.`
+                      : page === "groups" || page === "group-detail"
+                        ? "Your people. Your plans."
+                        : page === "expenses"
+                          ? "Every little expense."
+                          : page === "balances"
+                            ? "Let’s clear things up."
+                            : page === "settings"
+                              ? "Make yourself at home."
+                              : "Page not found"}
+                    {page === "overview" && <span className="wave">✳</span>}
+                  </h1>
+                  <p>
+                    {page === "overview"
+                      ? "Here’s where things stand with you and your people."
+                      : page === "groups" || page === "group-detail"
+                        ? "Shared adventures start with a group."
+                        : page === "expenses"
+                          ? "All your shared spending, in one tidy place."
+                          : page === "balances"
+                            ? "Simple balances. More time for the good stuff."
+                            : "Your workspace, your preferences, your data."}
+                  </p>
                 </div>
-                <h1>
-                  {page === "overview"
-                    ? `Welcome${expenses.length ? " back" : ""}, ${name.split(" ")[0]}.`
-                    : page === "groups"
-                      ? "Your people. Your plans."
-                      : page === "expenses"
-                        ? "Every little expense."
-                        : page === "balances"
-                          ? "Let’s clear things up."
-                          : page === "settings"
-                            ? "Make yourself at home."
-                            : "Page not found"}
-                  {page === "overview" && <span className="wave">✳</span>}
-                </h1>
-                <p>
-                  {page === "overview"
-                    ? "Here’s where things stand with you and your people."
-                    : page === "groups"
-                      ? "Shared adventures start with a group."
-                      : page === "expenses"
-                        ? "All your shared spending, in one tidy place."
-                        : page === "balances"
-                          ? "Simple balances. More time for the good stuff."
-                          : "Your workspace, your preferences, your data."}
-                </p>
+                <Button onClick={openExpense}>
+                  <Plus size={17} />
+                  {activeGroups.length
+                    ? "Add expense"
+                    : groups.length
+                      ? "Create a group"
+                      : "Create your first group"}
+                </Button>
               </div>
-              <Button onClick={openExpense}>
-                <Plus size={17} />
-                {groups.length ? "Add expense" : "Create your first group"}
-              </Button>
-            </div>
+            )}
+            {page === "group-detail" && detailId && (
+              <GroupDetail
+                key={detailId}
+                id={detailId}
+                onExpense={openExpense}
+                onEditExpense={(e) => {
+                  setEdit(e);
+                  setExpenseModal(true);
+                }}
+              />
+            )}
             {page === "overview" && (
               <>
                 <BalanceSummary
@@ -423,7 +465,7 @@ export default function Workspace({
                   />
                 )}
                 <div className="balance-grid">
-                  {groups.map((g) => (
+                  {activeGroups.map((g) => (
                     <div className="balance-card" key={g.id}>
                       <h2>
                         {g.emoji} {g.name}
@@ -432,9 +474,9 @@ export default function Workspace({
                         debts(store, g.id).map((d, i) => (
                           <div className="debt-row" key={i}>
                             <span>
-                              {personLabel(d.from, profile)}{" "}
+                              {memberLabel(g, d.from, profile)}{" "}
                               <ArrowRight size={14} />{" "}
-                              {personLabel(d.to, profile)}
+                              {memberLabel(g, d.to, profile)}
                             </span>
                             <strong>{money(d.amount)}</strong>
                           </div>
@@ -457,8 +499,17 @@ export default function Workspace({
                     <div className="settlement-row" key={s.id}>
                       <Check size={17} />
                       <span>
-                        {personLabel(s.from, profile)} paid{" "}
-                        {personLabel(s.to, profile)}
+                        {memberLabel(
+                          groups.find((g) => g.id === s.groupId),
+                          s.from,
+                          profile,
+                        )}{" "}
+                        paid{" "}
+                        {memberLabel(
+                          groups.find((g) => g.id === s.groupId),
+                          s.to,
+                          profile,
+                        )}
                         <small>
                           {groups.find((g) => g.id === s.groupId)?.name} ·{" "}
                           {s.date}
@@ -490,6 +541,7 @@ export default function Workspace({
               "expenses",
               "balances",
               "settings",
+              "group-detail",
             ].includes(page) && (
               <NavLink to="/dashboard">Return to overview →</NavLink>
             )}
@@ -509,14 +561,20 @@ export default function Workspace({
       <Dialog
         open={expenseModal}
         onOpenChange={setExpenseModal}
-        title={edit ? "Edit expense" : "Add an expense"}
+        title={
+          edit
+            ? groups.find((g) => g.id === edit.groupId)?.archivedAt
+              ? "Expense details"
+              : "Edit expense"
+            : "Add an expense"
+        }
         description="The good times are shared. The math is on us."
       >
         {expenseModal && groups.length > 0 && (
           <ExpenseForm
             key={edit?.id || "new"}
             expense={edit}
-            initialGroup={filter !== "all" ? filter : undefined}
+            initialGroup={detailId || (filter !== "all" ? filter : undefined)}
             onDone={() => {
               setExpenseModal(false);
               notify(edit ? "Expense updated" : "Expense added");
@@ -552,8 +610,8 @@ export default function Workspace({
                 <div className="settle-option" key={g.id + i}>
                   <div>
                     <strong>
-                      {personLabel(d.from, profile)} →{" "}
-                      {personLabel(d.to, profile)}
+                      {memberLabel(g, d.from, profile)} →{" "}
+                      {memberLabel(g, d.to, profile)}
                     </strong>
                     <small>
                       {g.emoji} {g.name} · {money(d.amount)}

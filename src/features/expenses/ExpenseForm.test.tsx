@@ -57,3 +57,41 @@ it("rejects expenses without participants", async () => {
     "select at least one participant",
   );
 });
+
+it("uses stable member keys when a renamed or newly added member pays", async () => {
+  const key = "member:stable-key";
+  const group = {
+    ...legacyFixture.groups[0],
+    members: [...legacyFixture.groups[0].members, key],
+    memberProfiles: { Sarah: { name: "Taylor" }, [key]: { name: "Morgan" } },
+  };
+  const data = {
+    ...legacyFixture,
+    groups: [group],
+    profile: { name: "River", createdAt: "2027-01-01" },
+  };
+  await writeData(data);
+  useStore.setState(data);
+  const done = vi.fn();
+  render(<ExpenseForm onDone={done} />);
+  expect(screen.getByRole("option", { name: "Taylor" })).toHaveAttribute(
+    "value",
+    "Sarah",
+  );
+  expect(screen.getByRole("option", { name: "Morgan" })).toHaveAttribute(
+    "value",
+    key,
+  );
+  fireEvent.change(screen.getByLabelText("Paid by"), {
+    target: { value: key },
+  });
+  fireEvent.change(screen.getByLabelText("What was it for?"), {
+    target: { value: "Dinner" },
+  });
+  fireEvent.change(screen.getByLabelText("Amount (USD)"), {
+    target: { value: "25" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+  await waitFor(() => expect(done).toHaveBeenCalledOnce());
+  expect(useStore.getState().expenses[0].paidBy).toBe(key);
+});

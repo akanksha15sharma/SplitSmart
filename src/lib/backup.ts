@@ -1,3 +1,8 @@
+import {
+  validateGroupDetails,
+  validateMember,
+  assertRemovedMembersSettled,
+} from "./groups";
 import type { AppData, Group, Expense, Settlement } from "../types";
 import { validateWorkspace, validateProfile } from "./workspace";
 import { categories } from "../features/expenses/constants";
@@ -71,6 +76,41 @@ export function parseBackup(raw: string): AppData {
     throw new Error(
       "The backup contains an invalid group. Nothing was imported.",
     );
+  for (const g of groups) {
+    validateGroupDetails(g);
+    if (
+      g.archivedAt !== undefined &&
+      (typeof g.archivedAt !== "string" ||
+        Number.isNaN(Date.parse(g.archivedAt)))
+    )
+      throw new Error("The backup contains an invalid archive date.");
+    if (g.memberProfiles !== undefined) {
+      if (
+        !g.memberProfiles ||
+        typeof g.memberProfiles !== "object" ||
+        Array.isArray(g.memberProfiles)
+      )
+        throw new Error("The backup contains invalid member profiles.");
+      for (const [id, detail] of Object.entries(g.memberProfiles)) {
+        if (
+          !g.members.includes(id) ||
+          !detail ||
+          typeof detail.name !== "string" ||
+          (detail.email !== undefined && typeof detail.email !== "string") ||
+          (detail.note !== undefined && typeof detail.note !== "string")
+        )
+          throw new Error("The backup contains an invalid member profile.");
+        validateMember(detail);
+        if (
+          detail.removedAt !== undefined &&
+          (id === "You" ||
+            typeof detail.removedAt !== "string" ||
+            Number.isNaN(Date.parse(detail.removedAt)))
+        )
+          throw new Error("The backup contains an invalid removed member.");
+      }
+    }
+  }
   const validExpenses = expenses.every((e) => {
     const g = groups.find((g) => g.id === e?.groupId);
     return (
@@ -110,6 +150,7 @@ export function parseBackup(raw: string): AppData {
     throw new Error(
       "The backup contains an invalid expense or settlement. Nothing was imported.",
     );
+  for (const group of groups) assertRemovedMembersSettled(data, group.id);
   return data;
 }
 export function mergeBackup(current: AppData, incoming: AppData): AppData {
