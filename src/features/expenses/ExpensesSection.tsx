@@ -1,3 +1,5 @@
+import { initials, personLabel } from "../../lib/workspace";
+import { EmptyState } from "../../components/EmptyState";
 import { NavLink } from "react-router-dom";
 import {
   ArrowRight,
@@ -37,7 +39,7 @@ export function ExpensesSection({
   exportCSV: () => void;
   onEdit: (e: Expense) => void;
 }) {
-  const { groups, expenses } = useStore();
+  const { groups, expenses, profile } = useStore();
   const page = overview ? "overview" : "expenses";
   const visible = expenses
     .filter(
@@ -61,7 +63,11 @@ export function ExpensesSection({
             <ArrowRight size={15} />
           </NavLink>
         ) : (
-          <Button variant="outline" onClick={exportCSV}>
+          <Button
+            variant="outline"
+            onClick={exportCSV}
+            disabled={!expenses.length}
+          >
             <Download size={16} />
             Export CSV
           </Button>
@@ -93,6 +99,10 @@ export function ExpensesSection({
         </div>
         <div className="table-scroll">
           <table>
+            <caption>
+              Shared expenses, their groups, payers, totals, and your shares.
+              Select a description to edit.
+            </caption>
             <thead>
               <tr>
                 <th>EXPENSE</th>
@@ -106,7 +116,8 @@ export function ExpensesSection({
               {visible
                 .slice(0, page === "overview" ? 4 : undefined)
                 .map((e) => {
-                  const Icon = categoryIcons[categories.indexOf(e.category)];
+                  const Icon =
+                    categoryIcons[categories.indexOf(e.category)] || Receipt;
                   const group = groups.find((g) => g.id === e.groupId);
                   return (
                     <tr
@@ -116,7 +127,14 @@ export function ExpensesSection({
                       }}
                     >
                       <td>
-                        <button className="expense-name">
+                        <button
+                          className="expense-name"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onEdit(e);
+                          }}
+                          aria-label={`Edit ${e.title}`}
+                        >
                           <span
                             className={`expense-category category-${categories.indexOf(e.category)}`}
                           >
@@ -137,23 +155,29 @@ export function ExpensesSection({
                           </span>
                         </button>
                       </td>
-                      <td>
+                      <td data-label="Group">
                         <span className="table-group">
                           {group?.emoji} {group?.name}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Paid by">
                         <span className="paid-by">
                           <span
                             className={`avatar ${e.paidBy === "You" ? "you" : "avatar-1"}`}
                           >
-                            {e.paidBy === "You" ? "JD" : e.paidBy[0]}
+                            {initials(
+                              e.paidBy === "You"
+                                ? profile?.name || "You"
+                                : e.paidBy,
+                            )}
                           </span>
-                          {e.paidBy}
+                          {personLabel(e.paidBy, profile)}
                         </span>
                       </td>
-                      <td className="amount-cell">{money(e.amount)}</td>
-                      <td className="share-cell">
+                      <td className="amount-cell" data-label="Amount">
+                        {money(e.amount)}
+                      </td>
+                      <td className="share-cell" data-label="Your share">
                         {e.participants.includes("You")
                           ? money(expenseShare(e, "You"))
                           : "—"}
@@ -164,12 +188,38 @@ export function ExpensesSection({
             </tbody>
           </table>
           {!visible.length && (
-            <div className="empty-state">
-              <Receipt />
-              <h3>No expenses found</h3>
-              <p>Try another search or add your first expense.</p>
-              <Button onClick={openExpense}>Add expense</Button>
-            </div>
+            <EmptyState
+              icon={Receipt}
+              title={
+                query
+                  ? "No expenses match your search"
+                  : expenses.length && filter !== "all"
+                    ? "This group has a clean slate"
+                    : "Your first expense starts here"
+              }
+              description={
+                query
+                  ? "Try another description, person, or category. You can also clear your filters."
+                  : groups.length
+                    ? "Add something you’ve shared. Choose who paid and who joined in—we’ll calculate each person’s share."
+                    : "Create a group first, then record a shared expense. Your spending and balances will grow from real entries."
+              }
+              action={
+                query
+                  ? "Clear search and filters"
+                  : groups.length
+                    ? "Add your first expense"
+                    : "Create your first group"
+              }
+              onAction={
+                query
+                  ? () => {
+                      setQuery("");
+                      setFilter("all");
+                    }
+                  : openExpense
+              }
+            />
           )}
         </div>
         <div className="table-footer">

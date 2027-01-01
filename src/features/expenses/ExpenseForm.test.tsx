@@ -5,13 +5,24 @@ import {
   waitFor,
   cleanup,
 } from "@testing-library/react";
-import { afterEach, it, expect, vi } from "vitest";
+import { beforeEach, afterEach, it, expect, vi } from "vitest";
 import { ExpenseForm } from "./ExpenseForm";
 import { useStore } from "../../store/useStore";
-import { seed } from "../../lib/seed";
+import { legacyFixture } from "../../test/legacyFixture";
+import { writeData } from "../../lib/db";
+beforeEach(async () => {
+  await writeData(legacyFixture);
+  useStore.setState({
+    ...legacyFixture,
+    profile: undefined,
+    ready: true,
+    loadError: false,
+    error: "",
+  });
+});
 afterEach(() => {
   cleanup();
-  useStore.setState(seed);
+  useStore.setState(legacyFixture);
 });
 it("saves a valid expense with the selected participants", async () => {
   const done = vi.fn();

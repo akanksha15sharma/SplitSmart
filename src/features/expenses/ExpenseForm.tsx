@@ -1,3 +1,4 @@
+import { personLabel } from "../../lib/workspace";
 import { categories } from "./constants";
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
@@ -14,7 +15,7 @@ export function ExpenseForm({
   onDone: () => void;
   initialGroup?: string;
 }) {
-  const { groups, saveExpense, deleteExpense } = useStore();
+  const { groups, profile, saveExpense, deleteExpense } = useStore();
   const [groupId, setGroup] = useState(
     expense?.groupId || initialGroup || groups[0]?.id || "",
   );
@@ -32,11 +33,13 @@ export function ExpenseForm({
         const f = new FormData(e.currentTarget);
         const amount = Number(f.get("amount"));
         const title = String(f.get("title")).trim();
+        if (busy) return;
         if (!title) {
           setError("Enter a description for this expense.");
           return;
         }
         if (
+          !group ||
           !people.length ||
           !Number.isFinite(amount) ||
           amount <= 0 ||
@@ -120,7 +123,7 @@ export function ExpenseForm({
       </label>
       <label>
         Category
-        <select name="category" defaultValue={expense?.category}>
+        <select name="category" defaultValue={expense?.category || "Other"}>
           {categories.map((c) => (
             <option key={c}>{c}</option>
           ))}
@@ -150,7 +153,7 @@ export function ExpenseForm({
                   )
                 }
               />
-              {m}
+              {personLabel(m, profile)}
             </label>
           ))}
         </div>

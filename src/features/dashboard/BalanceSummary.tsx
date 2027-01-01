@@ -23,7 +23,9 @@ export function BalanceSummary({
         <div className="stat-number green-text">{money(owed)}</div>
         <div className="stat-caption">
           <span className="tiny-dot green-bg" />
-          Good things coming your way
+          {owed > 0
+            ? "Across your shared groups"
+            : "Nothing owed to you right now"}
         </div>
       </div>
       <div className="stat-card">
@@ -35,7 +37,8 @@ export function BalanceSummary({
         </div>
         <div className="stat-number">{money(owing)}</div>
         <div className="stat-caption">
-          <span className="tiny-dot orange-bg" />A little settling up to do
+          <span className="tiny-dot orange-bg" />
+          {owing > 0 ? "Payments left to record" : "Nothing for you to settle"}
         </div>
       </div>
       <div className="stat-card">
@@ -47,7 +50,9 @@ export function BalanceSummary({
         </div>
         <div className="stat-number">{money(total)}</div>
         <div className="stat-caption">
-          Across {groupCount} groups · all time
+          {groupCount
+            ? `Across ${groupCount} ${groupCount === 1 ? "group" : "groups"} · all time`
+            : "Add a group to get started"}
         </div>
       </div>
     </section>

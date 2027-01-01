@@ -26,7 +26,12 @@ export interface Settlement {
   amount: number;
   date: string;
 }
+export interface Profile {
+  name: string;
+  createdAt: string;
+}
 export interface AppData {
+  profile?: Profile;
   groups: Group[];
   expenses: Expense[];
   settlements: Settlement[];
