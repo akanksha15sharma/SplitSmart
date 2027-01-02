@@ -26,7 +26,7 @@ Dependencies are pinned to exact npm release tarballs with lockfile integrity ha
 - A public landing page with feature explanations, working navigation, FAQs, theme switching, and onboarding entry points.
 - Two-step onboarding saves a personal name and an optional first group. New workspaces have **no sample records or fabricated statistics**.
 - A personalized dashboard calculates outstanding group balances, all-time group spending, the user’s monthly share, and monthly spending by category from saved records.
-- Create groups, add/edit/delete equally split expenses, search and filter, export CSV, view debts, and record external payments.
+- Create groups, add/edit/delete expenses with five split methods and multiple payers, attach receipts, review recurring entries, search and filter, export CSV, view debts, and record external payments.
 - Settings supports profile editing, theme switching, complete JSON backups, and validated restores. Restores merge new IDs and keep existing records and the current profile. Invalid or incompatible backups leave data unchanged.
 - Purposeful empty states, storage recovery and retry, validation messages, disabled unavailable actions, save progress, and success notifications.
 - Responsive expense cards on smaller screens, keyboard navigation, focus-trapped mobile menus and Radix dialogs, skip links, semantic labels, and reduced-motion support.
@@ -45,7 +45,7 @@ Mutations update the latest saved workspace inside an IndexedDB read/write trans
 
 Group balances use integer cents with deterministic leftover-cent allocation in participant order. Settlement calculations stay within groups. The internal `You` participant remains stable when a profile name changes, preserving all historical references.
 
-All records live in the current browser on the current device. Clearing site storage or losing the device can remove access. Use **Settings → Download backup** for a complete copy and **Choose backup** to restore it. CSV contains expenses only; it is not a complete backup. Restore files are limited to 25 MB and validated before a merge is offered.
+All records live in the current browser on the current device. Clearing site storage or losing the device can remove access. Use **Settings → Download backup** for a complete copy and **Choose backup** to restore it. CSV contains expenses only; it is not a complete backup. Restore files are limited to 100 MB and validated before a merge is offered.
 
 ## Organization and tests
 
@@ -61,7 +61,7 @@ src/
     expenses/          Search, filters, entry/edit form, responsive list
     settings/          Profile, theme, exports, backup and restore
   hooks/               Accessible mobile navigation behavior
-  lib/                 Finance, persistence, backup validation, formatting
+  lib/                 Exact-cent splitting, recurrence, search, exports, persistence and validation
   store/               Zustand store factory and transactional mutations
   types/               Domain types
   test/                Setup and legacy compatibility fixture (tests only)
@@ -80,3 +80,43 @@ Vitest, Testing Library, and fake-indexeddb cover new and returning user flows, 
 - Financial references are stable: old member strings stay as keys, new members get opaque IDs, and editable names live in optional metadata. Renaming a member never rewrites an expense or settlement. Existing groups with no category or new metadata remain valid and appear as custom groups.
 - A member with a nonzero group balance cannot be removed. Removal keeps their identity and every financial record, excludes them from new expenses, and permits restoration without duplication. You cannot remove yourself. Changes to historical expenses that would recreate a balance for a removed member are blocked until that member is restored.
 - Safety rules execute inside the same IndexedDB transaction as the mutation, so stale forms and separate tabs cannot bypass removal or archive restrictions. Metadata and member state are included in validated, non-destructive backup restores.
+
+## Expense and bill-splitting engine
+
+Expenses remain USD-only, with positive totals up to $1,000,000 and at most two decimal places. Notes, categories, dates, payer contributions, split configuration, receipt attachments, and recurrence are saved with each expense. Existing records without these optional fields retain their original single-payer, equal-split interpretation and participant-order rounding; no migration rewrites their financial history.
+
+### Split rules
+
+- **Equal:** split integer cents equally. Any remainder goes in participant order, preserving previous behavior.
+- **Exact amounts:** each selected person may have a nonnegative amount, including zero. Their amounts must equal the total exactly.
+- **Percentages:** nonnegative percentages, at most two decimal places, must total exactly 100%. Allocation uses integer weights and largest remainders, breaking ties in participant order.
+- **Shares:** nonnegative relative weights, at most four decimal places, with at least one positive weight. Weighted products and remainders use BigInt, avoiding binary floating-point errors.
+- **Item-wise:** assign each named bill item to one or more selected participants. Each item splits equally among its assignees. Tax and tip are allocated proportionally to the resulting item-share cents. The sum of items, tax and tip must equal the expense total. **Use bill total** fills the total from entered items and adjustments; no receipt scanning or invented item data is used.
+
+Payers and participants are independent subsets of group members. Multiple payer contributions must be positive, unique by member, and sum exactly to the total. The legacy `paidBy` field remains the first payer for compatibility; balances and member analytics credit actual contributions instead of attributing the entire total to that person.
+
+Financial input is parsed as decimal text into integer units. Invalid precision, negative amounts, nonfinite values, duplicate people, inconsistent totals, invalid dates, unsupported split types, and invalid member references are rejected before persistence. Saved splits and payer totals are checked in the IndexedDB transaction, alongside existing removed-member and archived-group safety rules. Integer balance accumulation rejects values outside supported precision. Settlement totals can exceed a single expense’s limit when paying a legitimate aggregate balance.
+
+### Expense creation and review
+
+The wide responsive editor includes custom participant selection, payer allocation, split controls, item assignments, real-time paid/share/net previews, and the user’s projected group balance after saving. Equal-distribution shortcuts are explicit actions, not assumptions about actual payments. Dates support real calendar dates from year 0001 through 9999.
+
+The ledger’s duplicate action opens an independent draft for review. The original expense is untouched. Copies receive a new ID and today’s date, retain editable bill details and attachments, and do not copy recurrence or occurrence identity. Inactive members are excluded from new copies and the user is prompted to review the resulting split.
+
+Attach up to three local JPEG, PNG, WebP or PDF receipts per expense, each up to 2 MB. They can be downloaded and removed while editing; archived entries retain read-only access and receipt downloads. Files stay in IndexedDB and are included in JSON backups. There are no receipt uploads, OCR services, or cloud processing. Storage failures leave the saved ledger unchanged.
+
+### Recurring expenses
+
+Enable **Repeat this expense** in the editor, then review schedules under **Expenses → Recurring** (also available in a group’s expense history). Daily, weekly, monthly and yearly intervals of 1–12 units are supported, with an optional end date. Monthly/yearly schedules retain their original day intent, clamping shorter months and restoring the anchor day when possible; leap-day schedules are tested.
+
+This is a local-first review workflow, not a background scheduler. Opening the app never creates financial entries. Each due occurrence requires confirmation, and recording it atomically creates one entry and advances the next date. Repeated/stale confirmations and reused occurrence identities are rejected. Future, paused, completed, archived-group, or removed-member-incompatible occurrences cannot be posted. Skip moves the schedule forward without adding an expense; pause/resume retains the cursor and all recorded history.
+
+Future entries copy the source expense’s split, payers and notes, **not the original bill’s receipt attachments**. Editing a source expense changes that record and future drafts; it never rewrites already-generated entries. Generated history keeps its source/date identity even if its displayed expense date is corrected or its source is later deleted.
+
+### Search, exports and verification
+
+Search matches all entered terms across descriptions, notes, group names, every payer and participant’s display name, dates, categories, split labels and receipt names. Combine group/member, category, date, amount range, split-method, receipt and recurrence filters. Sort by date, amount or description. Invalid ranges show a validation error, and the dashboard’s recent activity remains chronological regardless of ledger filters.
+
+Workspace and group CSV exports include split methods, exact payer contributions, exact participant shares, notes, receipt filenames and recurrence descriptions. JSON backups retain the full expense model and file content, with validation of split consistency and unique occurrence identities before a non-destructive restore.
+
+The test suite covers calculation examples and a deterministic allocation sweep, invalid inputs and edge cases, old-record compatibility, multiple payers, item tax/tip allocation, calendar boundaries, transaction failures and concurrent confirmations, large aggregate settlements, attachment handling, search/export behavior, and end-to-end component interactions. Vitest uses two workers to keep the JSDOM suite reliable in constrained environments.

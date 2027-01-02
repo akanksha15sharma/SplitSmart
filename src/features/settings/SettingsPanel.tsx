@@ -177,8 +177,8 @@ export function SettingsPanel({
               if (!file) return;
               setError("");
               try {
-                if (file.size > 25 * 1024 * 1024)
-                  throw new Error("Choose a backup smaller than 25 MB.");
+                if (file.size > 100 * 1024 * 1024)
+                  throw new Error("Choose a backup smaller than 100 MB.");
                 setPreview(parseBackup(await file.text()));
               } catch (cause) {
                 setError((cause as Error).message);

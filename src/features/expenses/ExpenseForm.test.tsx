@@ -4,6 +4,7 @@ import {
   fireEvent,
   waitFor,
   cleanup,
+  within,
 } from "@testing-library/react";
 import { beforeEach, afterEach, it, expect, vi } from "vitest";
 import { ExpenseForm } from "./ExpenseForm";
@@ -44,7 +45,9 @@ it("saves a valid expense with the selected participants", async () => {
 });
 it("rejects expenses without participants", async () => {
   render(<ExpenseForm onDone={() => {}} />);
-  for (const checkbox of screen.getAllByRole("checkbox"))
+  for (const checkbox of within(
+    screen.getByRole("group", { name: "Split between" }),
+  ).getAllByRole("checkbox"))
     fireEvent.click(checkbox);
   fireEvent.change(screen.getByLabelText("What was it for?"), {
     target: { value: "Coffee" },

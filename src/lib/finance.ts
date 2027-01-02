@@ -1,25 +1,36 @@
+import {
+  expenseAllocations,
+  payerAllocations,
+  decimalUnits,
+} from "./expense-engine";
 import type { AppData } from "../types";
 export function balances(data: AppData, groupId?: string) {
   const result: Record<string, number> = Object.create(null);
   const add = (name: string, cents: number) => {
-    result[name] = (result[name] || 0) + cents;
+    const next = (result[name] || 0) + cents;
+    if (!Number.isSafeInteger(next))
+      throw new Error("This balance exceeds the supported monetary precision.");
+    result[name] = next;
   };
   for (const e of data.expenses.filter(
     (e) => !groupId || e.groupId === groupId,
   )) {
-    const cents = Math.round(e.amount * 100),
-      base = Math.floor(cents / e.participants.length),
-      remainder = cents % e.participants.length;
-    add(e.paidBy, cents);
-    e.participants.forEach((name, i) =>
-      add(name, -base - (i < remainder ? 1 : 0)),
-    );
+    for (const [id, amount] of Object.entries(payerAllocations(e)))
+      add(id, amount);
+    for (const [id, amount] of Object.entries(expenseAllocations(e)))
+      add(id, -amount);
   }
   for (const s of data.settlements.filter(
     (s) => !groupId || s.groupId === groupId,
   )) {
-    add(s.from, Math.round(s.amount * 100));
-    add(s.to, -Math.round(s.amount * 100));
+    const amount = decimalUnits(
+      s.amount,
+      2,
+      "Payment amount",
+      1_000_000_000_000,
+    );
+    add(s.from, amount);
+    add(s.to, -amount);
   }
   return Object.fromEntries(
     Object.entries(result).map(([k, v]) => [k, v / 100]),
@@ -51,9 +62,11 @@ export function expenseShare(
   expense: import("../types").Expense,
   person: string,
 ) {
-  const index = expense.participants.indexOf(person);
-  if (index < 0) return 0;
-  const cents = Math.round(expense.amount * 100),
-    count = expense.participants.length;
-  return (Math.floor(cents / count) + (index < cents % count ? 1 : 0)) / 100;
+  return (expenseAllocations(expense)[person] || 0) / 100;
+}
+export function expensePaid(
+  expense: import("../types").Expense,
+  person: string,
+) {
+  return (payerAllocations(expense)[person] || 0) / 100;
 }

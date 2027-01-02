@@ -5,7 +5,7 @@ import type {
   MemberProfile,
   Profile,
 } from "../types";
-import { balances, expenseShare } from "./finance";
+import { balances, expenseShare, expensePaid } from "./finance";
 import { today } from "./utils";
 export const groupCategories: {
   value: GroupCategory;
@@ -40,7 +40,8 @@ export const memberLabel = (
   g: Group | undefined,
   id: string,
   profile?: Profile,
-) => memberName(g, id, profile) + (id === "You" ? " (you)" : "");
+) =>
+  memberName(g, id, profile) + (id === "You" && profile?.name ? " (you)" : "");
 export const validLocalImage = (value: unknown) =>
   typeof value === "string" &&
   value.length <= 900_000 &&
@@ -144,9 +145,10 @@ export function groupAnalytics(data: AppData, g: Group) {
   });
   const memberStats = g.members.map((id) => ({
     id,
-    paidCents: expenses
-      .filter((e) => e.paidBy === id)
-      .reduce((sum, e) => sum + Math.round(e.amount * 100), 0),
+    paidCents: expenses.reduce(
+      (sum, e) => sum + Math.round(expensePaid(e, id) * 100),
+      0,
+    ),
     shareCents: expenses.reduce(
       (sum, e) => sum + Math.round(expenseShare(e, id) * 100),
       0,

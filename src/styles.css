@@ -5470,3 +5470,797 @@ th {
     font-size: 10px;
   }
 }
+
+/* Expense workspace and exact-cent bill editor. */
+.dialog-wide {
+  width: min(760px, calc(100% - 28px));
+}
+.expense-form {
+  gap: 18px;
+}
+.expense-section {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  background: var(--bg);
+}
+.form-grid fieldset.expense-section {
+  border: 1px solid var(--border);
+  padding: 18px;
+  border-radius: 10px;
+}
+.expense-section-title {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+.expense-section h3 {
+  font-size: 14px;
+  font-weight: 550;
+}
+.expense-section-title .checkbox-label,
+.expense-section > .checkbox-label {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 400;
+}
+.expense-section input[type="checkbox"],
+.item-people input {
+  accent-color: #63814c;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.expense-section legend {
+  padding: 0 5px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.expense-section .people-checks {
+  margin-top: 15px;
+  gap: 13px 19px;
+}
+.expense-section .people-checks label {
+  font-size: 12px;
+}
+.expense-section .people-checks input {
+  width: 15px;
+  height: 15px;
+}
+.split-hint {
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--muted);
+  margin: 13px 0 0;
+}
+.split-value-editor {
+  margin-top: 15px;
+}
+.split-editor-heading {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+.split-editor-heading p {
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.split-editor-heading .button {
+  font-size: 10px;
+  min-height: 32px;
+  padding: 8px;
+}
+.form-grid label.split-value-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 11px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.split-value-row > span:first-child {
+  overflow-wrap: anywhere;
+}
+.split-unit-input {
+  display: flex;
+  align-items: center;
+  position: relative;
+  flex-shrink: 0;
+  width: 155px;
+}
+.split-unit-input input {
+  padding-right: 47px !important;
+  text-align: right;
+}
+.split-unit-input > span {
+  position: absolute;
+  right: 11px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.multi-payer-editor {
+  display: grid;
+  gap: 10px;
+}
+.multi-payer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.form-grid .multi-payer-row > label {
+  display: flex;
+  flex-direction: row;
+  gap: 9px;
+  align-items: center;
+  font-weight: 400;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.form-grid .multi-payer-row > input {
+  width: 145px;
+  flex-shrink: 0;
+  text-align: right;
+}
+.split-preview {
+  background: #f0f4e9;
+  border: 1px solid #dde6d0;
+  border-radius: 11px;
+  padding: 21px;
+}
+.split-preview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 17px;
+}
+.split-preview-heading h3 {
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -0.2px;
+}
+.split-preview-heading > span {
+  font-size: 10px;
+  color: #6e8758;
+}
+.preview-balanced {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.split-preview-grid {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+  gap: 13px;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid #dee7d4;
+  font-size: 11px;
+}
+.split-preview-grid > span:first-child {
+  overflow-wrap: anywhere;
+}
+.split-preview-grid > span:not(:first-child),
+.split-preview-grid > strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.split-preview-grid strong {
+  font-size: 11px;
+  font-weight: 500;
+}
+.preview-grid-head {
+  font-size: 9px;
+  color: #839575;
+  padding-top: 0;
+}
+.preview-footnote {
+  font-size: 10px;
+  color: #7b8f6a;
+  line-height: 1.8;
+  margin-top: 13px;
+}
+.preview-message {
+  font-size: 12px;
+  color: #7b8f6a;
+  line-height: 1.8;
+  margin: 8px 0;
+}
+.preview-your-balance {
+  display: flex;
+  justify-content: space-between;
+  gap: 17px;
+  border-top: 1px solid #dce5d0;
+  padding-top: 15px;
+  margin-top: 17px;
+  font-size: 11px;
+  line-height: 1.8;
+}
+.preview-your-balance > span {
+  color: #71845f;
+}
+.preview-your-balance strong {
+  font-weight: 550;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.bill-item {
+  border: 1px solid var(--border) !important;
+  border-radius: 9px;
+  padding: 15px !important;
+  margin: 17px 0 !important;
+  background: var(--surface);
+}
+.bill-item legend {
+  font-size: 11px;
+}
+.bill-item-fields {
+  display: grid;
+  grid-template-columns: 1fr 125px 30px;
+  gap: 12px;
+  align-items: flex-end;
+}
+.bill-item-fields label {
+  font-size: 11px !important;
+}
+.bill-item-fields input {
+  font-size: 12px !important;
+}
+.bill-item-fields .button {
+  padding: 6px;
+  min-height: 40px;
+}
+.item-people {
+  display: flex;
+  gap: 10px 15px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+.form-grid .item-people label {
+  display: flex;
+  flex-direction: row;
+  gap: 7px;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 400;
+}
+.bill-adjustments {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin-top: 18px;
+}
+.receipt-attachments {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  background: var(--bg);
+}
+.receipt-attachments .section-title h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.receipt-attachments .section-title {
+  gap: 15px;
+  margin-bottom: 13px;
+}
+.receipt-attachments label.button {
+  flex-direction: row;
+  align-items: center;
+  cursor: pointer;
+  font-size: 10px;
+}
+.receipt-attachments .form-hint {
+  font-size: 10px;
+}
+.receipt-attachments:focus-within label.button {
+  outline: 2px solid #8caa72;
+  outline-offset: 3px;
+}
+.receipt-list {
+  display: grid;
+  gap: 10px;
+}
+.receipt-list > div {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--surface);
+}
+.receipt-list img,
+.receipt-file-icon {
+  width: 40px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+.receipt-file-icon {
+  display: grid;
+  place-items: center;
+  background: var(--active);
+  color: #85a06d;
+}
+.receipt-list > div > span:not(.receipt-file-icon) {
+  flex: 1;
+  min-width: 0;
+}
+.receipt-list strong {
+  font-size: 11px;
+  font-weight: 500;
+  display: block;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+.receipt-list small {
+  font-size: 9px;
+  color: var(--muted);
+  display: block;
+  margin-top: 4px;
+}
+.receipt-list button {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  min-width: 28px;
+  color: var(--muted);
+  flex-shrink: 0;
+  border-radius: 5px;
+}
+.receipt-list button:hover {
+  background: var(--soft);
+}
+.recurrence-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 18px;
+}
+.recurrence-fields .form-hint {
+  grid-column: 1/-1;
+  margin-top: 0;
+  font-size: 11px;
+  line-height: 1.9;
+}
+.copy-notice {
+  font-size: 12px;
+  line-height: 1.8;
+  background: var(--active);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 17px;
+  color: var(--text);
+}
+.expense-form > .form-actions {
+  position: sticky;
+  bottom: -30px;
+  z-index: 5;
+  background: var(--surface);
+  margin-bottom: -10px;
+  padding-bottom: 16px;
+  box-shadow: 0 -12px 16px var(--surface);
+}
+.expense-view-switch {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  margin-bottom: 20px;
+  width: fit-content;
+}
+.expense-view-switch button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.expense-view-switch button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 2px 6px #00000008;
+}
+.expense-view-switch button > span {
+  font-size: 10px;
+  background: var(--active);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.advanced-expense-filters > summary {
+  font-size: 11px;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 13px 17px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--border);
+}
+.advanced-expense-filters .history-filters {
+  border-top: 0;
+}
+.advanced-expense-filters .history-filters label {
+  flex: 1 1 130px;
+}
+.expense-toolbar {
+  gap: 13px;
+}
+.expense-toolbar .search-field {
+  flex: 1;
+  min-width: 100px;
+}
+.expense-toolbar .search-field input {
+  width: 100%;
+}
+.expense-toolbar > select {
+  max-width: 155px;
+}
+.filter-error {
+  padding: 15px 17px;
+  border-bottom: 1px solid var(--border);
+}
+.expense-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.expense-row-actions .expense-name {
+  min-width: 0;
+}
+.expense-row-actions .expense-name > span:last-child {
+  min-width: 0;
+}
+.duplicate-expense {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  min-width: 30px;
+  min-height: 32px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.duplicate-expense:hover {
+  color: var(--text);
+  background: var(--active);
+}
+.expense-meta-badges {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+.expense-meta-badges > span {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  font-size: 8px;
+  color: var(--muted);
+}
+.payer-names {
+  max-width: 135px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  vertical-align: middle;
+  font-size: 11px;
+}
+.recurring-expenses > .section-title h2 {
+  gap: 8px;
+  font-size: 15px;
+}
+.recurring-expenses > .section-title p {
+  max-width: 450px;
+  line-height: 1.8;
+}
+.recurring-list {
+  display: grid;
+  gap: 14px;
+}
+.recurring-card {
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 21px;
+  background: var(--surface);
+  display: flex;
+  gap: 15px;
+  align-items: flex-start;
+}
+.recurring-icon {
+  display: grid;
+  place-items: center;
+  background: var(--active);
+  color: #8ba371;
+  min-width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+.recurring-copy {
+  flex: 1;
+  min-width: 0;
+}
+.recurring-copy h3 {
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.recurring-copy p {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.8;
+  margin-top: 5px;
+}
+.recurring-status {
+  display: inline-block;
+  font-size: 10px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: var(--muted);
+  margin-top: 11px;
+}
+.recurring-status.is-due {
+  background: #f8ede0;
+  color: #9f7647;
+  border-color: #f0e0ca;
+}
+.recurring-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  max-width: 270px;
+}
+.recurring-actions .button {
+  font-size: 10px;
+  min-height: 33px;
+}
+.dark .split-preview {
+  background: #2d3b25;
+  border-color: #425236;
+}
+.dark .split-preview-heading > span,
+.dark .preview-footnote,
+.dark .preview-message,
+.dark .preview-your-balance > span {
+  color: #b4c9a1;
+}
+.dark .split-preview-grid {
+  border-color: #435236;
+}
+.dark .preview-your-balance {
+  border-color: #435236;
+}
+.dark .preview-grid-head {
+  color: #a2b78e;
+}
+.dark .recurring-status.is-due {
+  background: #493a29;
+  border-color: #62503a;
+  color: #e1bb8f;
+}
+@media (max-width: 1000px) {
+  .recurring-card {
+    flex-wrap: wrap;
+  }
+  .recurring-actions {
+    flex-basis: 100%;
+    max-width: none;
+    justify-content: flex-start;
+    padding-left: 57px;
+  }
+  .expense-toolbar {
+    flex-wrap: wrap;
+  }
+  .expense-toolbar .search-field {
+    flex-basis: 100%;
+  }
+  .expense-toolbar > select {
+    flex: 1;
+    max-width: none;
+  }
+}
+@media (max-width: 640px) {
+  .dialog-wide {
+    width: calc(100% - 20px);
+    max-height: 94dvh;
+    padding: 24px 19px;
+  }
+  .expense-form {
+    gap: 15px;
+  }
+  .expense-section,
+  .form-grid fieldset.expense-section {
+    padding: 16px;
+  }
+  .expense-section-title {
+    gap: 13px;
+    align-items: flex-start;
+  }
+  .expense-section-title h3 {
+    font-size: 13px;
+  }
+  .expense-section-title .checkbox-label {
+    font-size: 10px;
+  }
+  .split-value-row .split-unit-input {
+    width: 130px;
+  }
+  .split-editor-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .split-editor-heading .button {
+    padding-left: 0;
+  }
+  .split-preview {
+    padding: 17px 14px;
+  }
+  .split-preview-heading {
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .split-preview-heading h3 {
+    font-size: 13px;
+  }
+  .split-preview-heading > span {
+    font-size: 9px;
+  }
+  .split-preview-grid {
+    grid-template-columns: 1.4fr repeat(3, 1fr);
+    gap: 8px;
+    font-size: 10px;
+    line-height: 1.7;
+  }
+  .split-preview-grid strong {
+    font-size: 10px;
+  }
+  .preview-grid-head {
+    font-size: 9px;
+  }
+  .preview-your-balance {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .preview-your-balance strong {
+    text-align: left;
+  }
+  .bill-item-fields {
+    grid-template-columns: 1fr 95px 25px;
+    gap: 9px;
+  }
+  .bill-item {
+    padding: 12px !important;
+  }
+  .bill-item-fields label {
+    font-size: 10px !important;
+  }
+  .bill-item-fields input {
+    font-size: 11px !important;
+    padding: 9px !important;
+  }
+  .form-grid .item-people label {
+    font-size: 10px;
+  }
+  .multi-payer-row {
+    gap: 12px;
+  }
+  .form-grid .multi-payer-row > input {
+    width: 120px;
+  }
+  .form-grid .multi-payer-row > label {
+    font-size: 11px;
+  }
+  .receipt-attachments {
+    padding: 16px;
+  }
+  .receipt-list > div {
+    gap: 8px;
+    padding: 9px;
+  }
+  .receipt-list strong {
+    font-size: 10px;
+  }
+  .receipt-list small {
+    font-size: 9px;
+  }
+  .receipt-list img,
+  .receipt-file-icon {
+    width: 30px;
+    height: 36px;
+  }
+  .receipt-attachments .section-title h3 {
+    font-size: 12px;
+  }
+  .recurrence-fields label {
+    font-size: 11px;
+  }
+  .recurrence-fields {
+    gap: 13px;
+  }
+  .expense-form > .form-actions {
+    bottom: -24px;
+  }
+  .expense-view-switch button {
+    font-size: 11px;
+    padding: 9px 13px;
+  }
+  .advanced-expense-filters .history-filters label {
+    flex-basis: 40%;
+    min-width: 105px;
+  }
+  .expense-row-actions {
+    width: 100%;
+  }
+  .payer-names {
+    max-width: 100%;
+    white-space: normal;
+    font-size: 11px;
+  }
+  .expense-meta-badges > span {
+    font-size: 9px;
+  }
+  .duplicate-expense {
+    min-width: 34px;
+    min-height: 36px;
+  }
+  .recurring-card {
+    padding: 18px;
+    gap: 12px;
+  }
+  .recurring-icon {
+    min-width: 35px;
+    height: 35px;
+  }
+  .recurring-actions {
+    padding-left: 0;
+  }
+  .recurring-actions .button {
+    font-size: 10px;
+    min-height: 36px;
+  }
+  .recurring-copy h3 {
+    font-size: 13px;
+  }
+  .recurring-copy p {
+    font-size: 10px;
+  }
+  .recurring-expenses > .section-title {
+    align-items: flex-start;
+  }
+  .recurring-expenses > .section-title > .button {
+    font-size: 10px;
+    white-space: normal;
+  }
+  .recurring-expenses > .section-title h2 {
+    font-size: 13px;
+  }
+  .recurring-expenses > .section-title p {
+    font-size: 11px;
+  }
+}

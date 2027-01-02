@@ -1,3 +1,5 @@
+import { expenseCSV } from "../../lib/expense-export";
+import { payerIds } from "../../lib/expense-engine";
 import { useState } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import {
@@ -41,7 +43,7 @@ export function GroupDetail({
 }: {
   id: string;
   onExpense: () => void;
-  onEditExpense: (expense: Expense) => void;
+  onEditExpense: (expense: Expense, duplicate?: boolean) => void;
 }) {
   const store = useStore();
   const group = store.groups.find((g) => g.id === id);
@@ -86,26 +88,9 @@ export function GroupDetail({
     setError("");
   };
   const exportGroup = () => {
-    const escape = (s: string) =>
-      '"' + (/^[=+@\-\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"';
     try {
       downloadFile(
-        [
-          "Date,Expense,Amount (USD),Paid by,Participants",
-          ...a.expenses.map((e) =>
-            [
-              e.date,
-              e.title,
-              e.amount.toFixed(2),
-              memberName(group, e.paidBy, store.profile),
-              e.participants
-                .map((key) => memberName(group, key, store.profile))
-                .join("; "),
-            ]
-              .map(escape)
-              .join(","),
-          ),
-        ].join("\r\n"),
+        expenseCSV(store, group.id),
         "splitsmart-group-expenses.csv",
         "text/csv;charset=utf-8;",
       );
@@ -408,7 +393,9 @@ export function GroupDetail({
                         <strong>{expense.title}</strong>
                         <small>
                           {expense.date} · Paid by{" "}
-                          {memberName(group, expense.paidBy, store.profile)}
+                          {payerIds(expense)
+                            .map((id) => memberName(group, id, store.profile))
+                            .join(", ")}
                         </small>
                       </span>
                       <strong>{money(expense.amount)}</strong>

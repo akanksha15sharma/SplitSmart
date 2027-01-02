@@ -27,7 +27,48 @@ export interface Group {
 }
 export type Category =
   "Food & drinks" | "Travel" | "Shopping" | "Home" | "Entertainment" | "Other";
+export type SplitMethod =
+  "equal" | "unequal" | "percentage" | "shares" | "items";
+export interface ExpenseItem {
+  id: string;
+  name: string;
+  amount: number;
+  participants: string[];
+}
+export interface ExpenseSplit {
+  method: SplitMethod;
+  values?: Record<string, number>;
+  items?: ExpenseItem[];
+  tax?: number;
+  tip?: number;
+}
+export interface ExpensePayer {
+  memberId: string;
+  amount: number;
+}
+export interface ReceiptAttachment {
+  id: string;
+  name: string;
+  type: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+  dataUrl: string;
+  size: number;
+}
+export interface ExpenseRecurrence {
+  frequency: "daily" | "weekly" | "monthly" | "yearly";
+  interval: number;
+  nextDate: string;
+  anchorDate: string;
+  endDate?: string;
+  paused?: boolean;
+}
 export interface Expense {
+  split?: ExpenseSplit;
+  payers?: ExpensePayer[];
+  notes?: string;
+  receipts?: ReceiptAttachment[];
+  recurring?: ExpenseRecurrence;
+  recurringSourceId?: string;
+  recurringOccurrence?: string;
   id: string;
   title: string;
   amount: number;

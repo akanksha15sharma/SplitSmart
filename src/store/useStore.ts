@@ -1,4 +1,13 @@
 import {
+  validateExpense,
+  validateRecurringIdentities,
+  payerIds,
+  decimalUnits,
+  validDate,
+} from "../lib/expense-engine";
+import { nextRecurringDate, recurringComplete } from "../lib/recurrence";
+import { today } from "../lib/utils";
+import {
   activeMembers,
   assertRemovedMembersSettled,
   requireGroup,
@@ -35,6 +44,12 @@ export interface State extends AppData {
   completeOnboarding: (name: string, group?: Group) => Promise<void>;
   saveExpense: (expense: Expense) => Promise<void>;
   deleteExpense: (id: string) => Promise<void>;
+  postRecurring: (
+    id: string,
+    expectedDate: string,
+    skip?: boolean,
+  ) => Promise<void>;
+  pauseRecurring: (id: string, paused: boolean) => Promise<void>;
   addGroup: (group: Group) => Promise<void>;
   updateGroup: (
     id: string,
@@ -148,6 +163,7 @@ export function createWorkspaceStore() {
       saveExpense: (e) =>
         persist((current) => {
           const g = requireGroup(current, e.groupId);
+          validateExpense(e, g);
           const previous = current.expenses.find((x) => x.id === e.id);
           if (previous) {
             requireGroup(current, previous.groupId);
@@ -159,7 +175,7 @@ export function createWorkspaceStore() {
             new Set(e.participants).size !== e.participants.length
           )
             throw new Error("Choose valid group members for this expense.");
-          const inactive = [e.paidBy, ...e.participants].filter(
+          const inactive = [...payerIds(e), ...e.participants].filter(
             (id) => !activeMembers(g).includes(id),
           );
           if (
@@ -167,7 +183,7 @@ export function createWorkspaceStore() {
               (id) =>
                 !previous ||
                 previous.groupId !== g.id ||
-                !(previous.paidBy === id || previous.participants.includes(id)),
+                ![...payerIds(previous), ...previous.participants].includes(id),
             )
           )
             throw new Error(
@@ -177,10 +193,78 @@ export function createWorkspaceStore() {
             ...current,
             expenses: [e, ...current.expenses.filter((x) => x.id !== e.id)],
           };
+          validateRecurringIdentities(next.expenses);
           assertRemovedMembersSettled(next, g.id);
           if (previous && previous.groupId !== g.id)
             assertRemovedMembersSettled(next, previous.groupId);
           return next;
+        }),
+      pauseRecurring: (id, paused) =>
+        persist((current) => {
+          const e = current.expenses.find((e) => e.id === id);
+          if (!e?.recurring) throw new Error("Recurring expense not found.");
+          requireGroup(current, e.groupId);
+          return {
+            ...current,
+            expenses: current.expenses.map((x) =>
+              x.id === id
+                ? { ...x, recurring: { ...e.recurring!, paused } }
+                : x,
+            ),
+          };
+        }),
+      postRecurring: (id, expectedDate, skip = false) =>
+        persist((current) => {
+          const template = current.expenses.find((e) => e.id === id);
+          if (!template?.recurring)
+            throw new Error("Recurring expense not found.");
+          const r = template.recurring;
+          const group = requireGroup(current, template.groupId);
+          if (
+            r.paused ||
+            recurringComplete(template) ||
+            r.nextDate !== expectedDate ||
+            r.nextDate > today()
+          )
+            throw new Error(
+              "This occurrence is not due or has changed. Refresh and review it again.",
+            );
+          const nextDate = nextRecurringDate(r);
+          let expenses = current.expenses.map((e) =>
+            e.id === id ? { ...e, recurring: { ...r, nextDate } } : e,
+          );
+          if (!skip) {
+            if (
+              expenses.some(
+                (e) =>
+                  e.recurringSourceId === id &&
+                  e.recurringOccurrence === r.nextDate,
+              )
+            )
+              throw new Error(
+                "This occurrence is already recorded. Skip it to advance the schedule.",
+              );
+            const entry = {
+              ...structuredClone(template),
+              id: crypto.randomUUID(),
+              date: r.nextDate,
+              recurring: undefined,
+              receipts: undefined,
+              recurringSourceId: id,
+              recurringOccurrence: r.nextDate,
+            };
+            validateExpense(entry, group);
+            if (
+              [...entry.participants, ...payerIds(entry)].some(
+                (key) => !activeMembers(group).includes(key),
+              )
+            )
+              throw new Error(
+                "Restore removed members or edit the recurring expense before recording another occurrence.",
+              );
+            expenses = [entry, ...expenses];
+          }
+          return { ...current, expenses };
         }),
       deleteExpense: (id) =>
         persist((current) => {
@@ -329,12 +413,32 @@ export function createWorkspaceStore() {
         }),
       settle: (s) =>
         persist((current) => {
+          if (
+            typeof s.amount !== "number" ||
+            !validDate(s.date) ||
+            decimalUnits(s.amount, 2, "Payment amount", 1_000_000_000_000) <= 0
+          )
+            throw new Error("Choose a valid payment amount and date.");
+          requireGroup(current, s.groupId, false);
+          if (
+            typeof s.id !== "string" ||
+            !s.id ||
+            current.settlements.some((existing) => existing.id === s.id)
+          )
+            throw new Error(
+              "This payment is already recorded or has an invalid ID.",
+            );
           const outstanding = debts(current, s.groupId).find(
             (debt) => debt.from === s.from && debt.to === s.to,
           );
           if (
             !outstanding ||
-            Math.round(outstanding.amount * 100) !== Math.round(s.amount * 100)
+            decimalUnits(
+              outstanding.amount,
+              2,
+              "Outstanding amount",
+              1_000_000_000_000,
+            ) !== decimalUnits(s.amount, 2, "Payment amount", 1_000_000_000_000)
           )
             throw new Error(
               "This balance has changed. Refresh your workspace before recording the payment.",

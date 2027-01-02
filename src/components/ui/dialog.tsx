@@ -8,6 +8,7 @@ export function Dialog({
   description,
   children,
   busy = false,
+  wide = false,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -15,13 +16,14 @@ export function Dialog({
   description: string;
   children: ReactNode;
   busy?: boolean;
+  wide?: boolean;
 }) {
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
         <D.Overlay className="dialog-overlay" />
         <D.Content
-          className="dialog-content"
+          className={`dialog-content ${wide ? "dialog-wide" : ""}`}
           onEscapeKeyDown={(event) => {
             if (busy) event.preventDefault();
           }}

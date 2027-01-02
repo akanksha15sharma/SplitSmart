@@ -1,4 +1,10 @@
 import {
+  validateExpense,
+  decimalUnits,
+  validDate,
+  validateRecurringIdentities,
+} from "./expense-engine";
+import {
   validateGroupDetails,
   validateMember,
   assertRemovedMembersSettled,
@@ -24,11 +30,6 @@ export const serializeBackup = (data: AppData) =>
   );
 const text = (value: unknown, max = 200): value is string =>
   typeof value === "string" && value.trim().length > 0 && value.length <= max;
-const date = (value: unknown): value is string =>
-  typeof value === "string" &&
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  !Number.isNaN(Date.parse(value)) &&
-  new Date(value + "T12:00:00Z").toISOString().slice(0, 10) === value;
 const amount = (value: unknown): value is number =>
   typeof value === "number" &&
   Number.isFinite(value) &&
@@ -118,7 +119,7 @@ export function parseBackup(raw: string): AppData {
       text(e.id) &&
       text(e.title, 90) &&
       amount(e.amount) &&
-      date(e.date) &&
+      validDate(e.date) &&
       categories.includes(e.category) &&
       g &&
       g.members.includes(e.paidBy) &&
@@ -133,8 +134,9 @@ export function parseBackup(raw: string): AppData {
     return (
       s &&
       text(s.id) &&
-      amount(s.amount) &&
-      date(s.date) &&
+      typeof s.amount === "number" &&
+      decimalUnits(s.amount, 2, "Payment amount", 1_000_000_000_000) > 0 &&
+      validDate(s.date) &&
       g &&
       s.from !== s.to &&
       g.members.includes(s.from) &&
@@ -150,6 +152,12 @@ export function parseBackup(raw: string): AppData {
     throw new Error(
       "The backup contains an invalid expense or settlement. Nothing was imported.",
     );
+  for (const e of expenses)
+    validateExpense(
+      e,
+      groups.find((g) => g.id === e.groupId),
+    );
+  validateRecurringIdentities(expenses);
   for (const group of groups) assertRemovedMembersSettled(data, group.id);
   return data;
 }

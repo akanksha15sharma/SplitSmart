@@ -1,5 +1,6 @@
+import { expenseCSV } from "../lib/expense-export";
 import { GroupDetail } from "../features/groups/GroupDetail";
-import { memberLabel, memberName } from "../lib/groups";
+import { memberLabel } from "../lib/groups";
 import { useMobileNavigation } from "../hooks/useMobileNavigation";
 import { downloadFile } from "../lib/backup";
 import { initials } from "../lib/workspace";
@@ -82,6 +83,12 @@ export default function Workspace({
     navigate(`/groups/${encodeURIComponent(id)}`);
   const [expenseModal, setExpenseModal] = useState(false);
   const [edit, setEdit] = useState<Expense>();
+  const [copying, setCopying] = useState(false);
+  const editExpense = (e: Expense, copy = false) => {
+    setEdit(e);
+    setCopying(copy);
+    setExpenseModal(true);
+  };
   const [groupModal, setGroupModal] = useState(false);
   const [settleModal, setSettleModal] = useState(false);
   const [notice, setNotice] = useState<{
@@ -112,6 +119,7 @@ export default function Workspace({
     expenses.reduce((s, e) => s + Math.round(e.amount * 100), 0) / 100;
   const openExpense = () => {
     setEdit(undefined);
+    setCopying(false);
     if (!activeGroups.length) {
       setGroupModal(true);
       return;
@@ -119,38 +127,9 @@ export default function Workspace({
     setExpenseModal(true);
   };
   const exportCSV = () => {
-    const escape = (s: string) =>
-      '"' + (/^[=+@\-\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"';
-    const content = [
-      "Date,Description,Amount (USD),Group,Paid by,Participants",
-      ...expenses.map((e) =>
-        [
-          e.date,
-          e.title,
-          e.amount.toFixed(2),
-          groups.find((g) => g.id === e.groupId)?.name || "",
-          memberName(
-            groups.find((g) => g.id === e.groupId),
-            e.paidBy,
-            profile,
-          ),
-          e.participants
-            .map((key) =>
-              memberName(
-                groups.find((g) => g.id === e.groupId),
-                key,
-                profile,
-              ),
-            )
-            .join("; "),
-        ]
-          .map((v) => escape(String(v)))
-          .join(","),
-      ),
-    ].join("\r\n");
     try {
       downloadFile(
-        "\uFEFF" + content,
+        expenseCSV(store),
         "splitsmart-expenses.csv",
         "text/csv;charset=utf-8;",
       );
@@ -391,10 +370,7 @@ export default function Workspace({
                 key={detailId}
                 id={detailId}
                 onExpense={openExpense}
-                onEditExpense={(e) => {
-                  setEdit(e);
-                  setExpenseModal(true);
-                }}
+                onEditExpense={editExpense}
               />
             )}
             {page === "overview" && (
@@ -429,10 +405,7 @@ export default function Workspace({
                 setQuery={setQuery}
                 openExpense={openExpense}
                 exportCSV={exportCSV}
-                onEdit={(e) => {
-                  setEdit(e);
-                  setExpenseModal(true);
-                }}
+                onEdit={editExpense}
               />
             )}
             {page === "balances" && (
@@ -560,24 +533,34 @@ export default function Workspace({
       </div>
       <Dialog
         open={expenseModal}
+        wide
         onOpenChange={setExpenseModal}
         title={
           edit
-            ? groups.find((g) => g.id === edit.groupId)?.archivedAt
-              ? "Expense details"
-              : "Edit expense"
+            ? copying
+              ? "Duplicate expense"
+              : groups.find((g) => g.id === edit.groupId)?.archivedAt
+                ? "Expense details"
+                : "Edit expense"
             : "Add an expense"
         }
         description="The good times are shared. The math is on us."
       >
         {expenseModal && groups.length > 0 && (
           <ExpenseForm
-            key={edit?.id || "new"}
+            key={(edit?.id || "new") + (copying ? "-copy" : "")}
+            duplicate={copying}
             expense={edit}
             initialGroup={detailId || (filter !== "all" ? filter : undefined)}
-            onDone={() => {
+            onDone={(action) => {
               setExpenseModal(false);
-              notify(edit ? "Expense updated" : "Expense added");
+              notify(
+                action === "deleted"
+                  ? "Expense deleted"
+                  : edit && !copying
+                    ? "Expense updated"
+                    : "Expense added",
+              );
             }}
           />
         )}
