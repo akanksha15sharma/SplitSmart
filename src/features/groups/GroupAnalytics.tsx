@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import type { Group } from "../../types";
 import { useStore } from "../../store/useStore";
 import { groupAnalytics, memberName } from "../../lib/groups";
@@ -90,6 +91,12 @@ export function GroupAnalytics({ group }: { group: Group }) {
   const max = Math.max(...a.months.map((m) => m.cents), 1);
   return (
     <div className="group-analytics">
+      <Link
+        className="text-link"
+        to={`/analytics?group=${encodeURIComponent(group.id)}`}
+      >
+        Explore interactive analytics & category budgets →
+      </Link>
       <section className="group-panel">
         <div className="section-title">
           <h2>Spending by category</h2>

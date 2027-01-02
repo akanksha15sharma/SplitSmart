@@ -118,7 +118,7 @@ it("starts empty, completes optional onboarding, creates a group, and calculates
   fireEvent.click(screen.getByRole("button", { name: "Use dark theme" }));
   expect(document.documentElement).toHaveClass("dark");
   fireEvent.click(screen.getByRole("link", { name: "Balances" }));
-  fireEvent.click(screen.getByRole("button", { name: "Settle up" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Settle up" }));
   fireEvent.change(screen.getByLabelText("Payment method"), {
     target: { value: "cash" },
   });

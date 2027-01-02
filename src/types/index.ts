@@ -8,6 +8,7 @@ export interface MemberProfile {
   removedAt?: string;
 }
 export interface GroupBudget {
+  categoryLimits?: Partial<Record<Category, number>>;
   amount: number;
   period: "monthly" | "total";
 }

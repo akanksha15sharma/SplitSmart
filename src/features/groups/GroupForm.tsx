@@ -42,6 +42,7 @@ export function GroupForm({
             coverImage: cover,
             budget: budget
               ? {
+                  ...group?.budget,
                   amount: Number(form.get("budgetAmount")),
                   period: form.get("budgetPeriod") as "monthly" | "total",
                 }

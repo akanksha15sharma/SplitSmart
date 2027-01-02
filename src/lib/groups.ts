@@ -6,6 +6,7 @@ import type {
   Profile,
 } from "../types";
 import { balances, expenseShare, expensePaid } from "./finance";
+import { validateBudget } from "./budgets";
 import { today } from "./utils";
 export const groupCategories: {
   value: GroupCategory;
@@ -73,18 +74,7 @@ export function validateGroupDetails(g: Group) {
     throw new Error("Keep the custom category under 33 characters.");
   if (g.coverImage && !validLocalImage(g.coverImage))
     throw new Error("Choose a supported local cover image.");
-  if (
-    g.budget &&
-    (!Number.isFinite(g.budget.amount) ||
-      g.budget.amount < 0.01 ||
-      g.budget.amount > 1_000_000 ||
-      !["monthly", "total"].includes(g.budget.period) ||
-      Math.abs(g.budget.amount * 100 - Math.round(g.budget.amount * 100)) >
-        0.000001)
-  )
-    throw new Error(
-      "Enter a budget from $0.01 to $1,000,000 with at most two decimal places.",
-    );
+  if (g.budget) validateBudget(g.budget);
 }
 export function requireGroup(data: AppData, id: string, editable = true) {
   const group = data.groups.find((g) => g.id === id);

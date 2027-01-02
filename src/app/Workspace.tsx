@@ -1,4 +1,13 @@
-import { SettlementCenter } from "../features/settlements/SettlementCenter";
+import { lazy, Suspense } from "react";
+import { ChartNoAxesCombined } from "lucide-react";
+const AnalyticsDashboard = lazy(
+  () => import("../features/analytics/AnalyticsDashboard"),
+);
+const SettlementCenter = lazy(() =>
+  import("../features/settlements/SettlementCenter").then((m) => ({
+    default: m.SettlementCenter,
+  })),
+);
 import { expenseCSV } from "../lib/expense-export";
 import { GroupDetail } from "../features/groups/GroupDetail";
 import { useMobileNavigation } from "../hooks/useMobileNavigation";
@@ -45,6 +54,7 @@ const links = [
   { to: "/groups", label: "My groups", icon: Users },
   { to: "/expenses", label: "All expenses", icon: Receipt },
   { to: "/balances", label: "Balances", icon: ArrowLeftRight },
+  { to: "/analytics", label: "Analytics & budgets", icon: ChartNoAxesCombined },
 ];
 export default function Workspace({
   dark,
@@ -293,7 +303,9 @@ export default function Workspace({
                       ? "All expenses"
                       : page === "balances"
                         ? "Balances"
-                        : "Settings"}
+                        : page === "analytics"
+                          ? "Analytics & budgets"
+                          : "Settings"}
             </strong>
           </div>
           <div className="topbar-right">
@@ -333,9 +345,11 @@ export default function Workspace({
                           ? "Every little expense."
                           : page === "balances"
                             ? "Let’s clear things up."
-                            : page === "settings"
-                              ? "Make yourself at home."
-                              : "Page not found"}
+                            : page === "analytics"
+                              ? "Make sense of your spending."
+                              : page === "settings"
+                                ? "Make yourself at home."
+                                : "Page not found"}
                     {page === "overview" && <span className="wave">✳</span>}
                   </h1>
                   <p>
@@ -403,8 +417,19 @@ export default function Workspace({
                 onEdit={editExpense}
               />
             )}
+            {page === "analytics" && (
+              <Suspense
+                fallback={<p role="status">Opening spending insights…</p>}
+              >
+                <AnalyticsDashboard onViewExpense={editExpense} />
+              </Suspense>
+            )}
             {page === "balances" && (
-              <SettlementCenter onCreateGroup={() => setGroupModal(true)} />
+              <Suspense
+                fallback={<p role="status">Opening settlement center…</p>}
+              >
+                <SettlementCenter onCreateGroup={() => setGroupModal(true)} />
+              </Suspense>
             )}
             {page === "settings" && (
               <SettingsPanel

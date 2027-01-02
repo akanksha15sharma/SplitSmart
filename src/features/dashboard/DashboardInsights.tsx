@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import {
   Check,
   Users,
@@ -89,9 +90,12 @@ export function DashboardInsights({
             month: "long",
             year: "numeric",
           })}{" "}
-          · Your equal shares across {monthly.length}{" "}
+          · Your allocated shares across {monthly.length}{" "}
           {monthly.length === 1 ? "expense" : "expenses"}
         </p>
+        <Link className="text-link" to="/analytics">
+          Explore analytics & budgets →
+        </Link>
         <Button variant="outline" onClick={onAddExpense}>
           <Receipt size={15} />
           Add an expense
