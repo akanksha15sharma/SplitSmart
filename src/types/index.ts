@@ -63,6 +63,7 @@ export interface ExpenseRecurrence {
   paused?: boolean;
 }
 export interface Expense {
+  sourceReceiptId?: string;
   split?: ExpenseSplit;
   payers?: ExpensePayer[];
   notes?: string;
@@ -105,8 +106,20 @@ export interface Profile {
   createdAt: string;
 }
 export interface AppData {
+  receiptLibrary?: StoredReceipt[];
   profile?: Profile;
   groups: Group[];
   expenses: Expense[];
   settlements: Settlement[];
+}
+
+export interface StoredReceipt {
+  id: string;
+  original: ReceiptAttachment;
+  processed?: ReceiptAttachment;
+  rawText: string;
+  confidence?: number;
+  details: import("../lib/receipt-parser").ReceiptExtraction;
+  createdAt: string;
+  updatedAt: string;
 }

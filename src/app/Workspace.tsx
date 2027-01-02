@@ -1,5 +1,8 @@
 import { lazy, Suspense } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
+const ReceiptManager = lazy(
+  () => import("../features/receipts/ReceiptManager"),
+);
 const AnalyticsDashboard = lazy(
   () => import("../features/analytics/AnalyticsDashboard"),
 );
@@ -9,7 +12,11 @@ const SettlementCenter = lazy(() =>
   })),
 );
 import { expenseCSV } from "../lib/expense-export";
-import { GroupDetail } from "../features/groups/GroupDetail";
+const GroupDetail = lazy(() =>
+  import("../features/groups/GroupDetail").then((m) => ({
+    default: m.GroupDetail,
+  })),
+);
 import { useMobileNavigation } from "../hooks/useMobileNavigation";
 import { downloadFile } from "../lib/backup";
 import { initials } from "../lib/workspace";
@@ -55,6 +62,7 @@ const links = [
   { to: "/expenses", label: "All expenses", icon: Receipt },
   { to: "/balances", label: "Balances", icon: ArrowLeftRight },
   { to: "/analytics", label: "Analytics & budgets", icon: ChartNoAxesCombined },
+  { to: "/receipts", label: "Receipt library", icon: Receipt },
 ];
 export default function Workspace({
   dark,
@@ -305,7 +313,9 @@ export default function Workspace({
                         ? "Balances"
                         : page === "analytics"
                           ? "Analytics & budgets"
-                          : "Settings"}
+                          : page === "receipts"
+                            ? "Receipt library"
+                            : "Settings"}
             </strong>
           </div>
           <div className="topbar-right">
@@ -347,9 +357,11 @@ export default function Workspace({
                             ? "Let’s clear things up."
                             : page === "analytics"
                               ? "Make sense of your spending."
-                              : page === "settings"
-                                ? "Make yourself at home."
-                                : "Page not found"}
+                              : page === "receipts"
+                                ? "Every receipt, in its place."
+                                : page === "settings"
+                                  ? "Make yourself at home."
+                                  : "Page not found"}
                     {page === "overview" && <span className="wave">✳</span>}
                   </h1>
                   <p>
@@ -375,12 +387,14 @@ export default function Workspace({
               </div>
             )}
             {page === "group-detail" && detailId && (
-              <GroupDetail
-                key={detailId}
-                id={detailId}
-                onExpense={openExpense}
-                onEditExpense={editExpense}
-              />
+              <Suspense fallback={<p role="status">Opening group details…</p>}>
+                <GroupDetail
+                  key={detailId}
+                  id={detailId}
+                  onExpense={openExpense}
+                  onEditExpense={editExpense}
+                />
+              </Suspense>
             )}
             {page === "overview" && (
               <>
@@ -416,6 +430,13 @@ export default function Workspace({
                 exportCSV={exportCSV}
                 onEdit={editExpense}
               />
+            )}
+            {page === "receipts" && (
+              <Suspense
+                fallback={<p role="status">Opening your receipt library…</p>}
+              >
+                <ReceiptManager onViewExpense={editExpense} />
+              </Suspense>
             )}
             {page === "analytics" && (
               <Suspense

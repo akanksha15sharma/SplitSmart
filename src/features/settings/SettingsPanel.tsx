@@ -114,7 +114,8 @@ export function SettingsPanel({
         <p>
           Everything is stored in this browser’s IndexedDB. Clearing site data
           or losing this device can remove your workspace. A JSON backup
-          includes your profile, groups, expenses, and settlements.
+          includes your profile, groups, expenses, settlements and receipt
+          library.
         </p>
         <div className="setting-row">
           <div>
@@ -131,6 +132,9 @@ export function SettingsPanel({
                     groups: store.groups,
                     expenses: store.expenses,
                     settlements: store.settlements,
+                    ...(store.receiptLibrary !== undefined
+                      ? { receiptLibrary: store.receiptLibrary }
+                      : {}),
                   }),
                   "splitsmart-workspace.json",
                   "application/json",
@@ -229,7 +233,11 @@ export function SettingsPanel({
             This backup contains{" "}
             <strong>{preview?.groups.length} groups</strong>,{" "}
             <strong>{preview?.expenses.length} expenses</strong>, and{" "}
-            <strong>{preview?.settlements.length} settlements</strong>.
+            <strong>{preview?.settlements.length} settlements</strong>
+            {preview?.receiptLibrary?.length
+              ? `, plus ${preview.receiptLibrary.length} library receipts`
+              : ""}
+            .
           </p>
           {error && (
             <p className="form-error" role="alert">

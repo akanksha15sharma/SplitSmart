@@ -1,3 +1,4 @@
+import { validateLibrary } from "./receipt-library";
 import type { AppData, Group, Profile } from "../types";
 export const emptyWorkspace = (): AppData => ({
   groups: [],
@@ -67,6 +68,7 @@ export function validateWorkspace(value: unknown): asserts value is AppData {
   if (!value || typeof value !== "object")
     throw new Error("Unrecognized workspace data");
   const data = value as AppData;
+  validateLibrary(data.receiptLibrary);
   if (
     data.profile !== undefined &&
     (!data.profile ||

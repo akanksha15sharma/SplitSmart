@@ -173,6 +173,15 @@ export function mergeBackup(current: AppData, incoming: AppData): AppData {
     groups: merge(current.groups, incoming.groups),
     expenses: merge(current.expenses, incoming.expenses),
     settlements: merge(current.settlements, incoming.settlements),
+    ...(current.receiptLibrary !== undefined ||
+    incoming.receiptLibrary !== undefined
+      ? {
+          receiptLibrary: merge(
+            current.receiptLibrary || [],
+            incoming.receiptLibrary || [],
+          ),
+        }
+      : {}),
   };
   // Conflicting group definitions must never silently invalidate imported expenses.
   parseBackup(serializeBackup(merged));

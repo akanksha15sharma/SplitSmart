@@ -113,8 +113,18 @@ export function ReceiptAttachments({
         <p className="form-hint">
           {readOnly
             ? "No receipt attached."
-            : "Images or PDFs, up to 2 MB each. Saved locally; no uploads or automatic receipt scanning."}
+            : "Images or PDFs, up to 2 MB each. Saved locally; no uploads. Use the receipt library to scan and review images."}
         </p>
+      )}
+      {!readOnly && (
+        <a
+          className="text-link"
+          href="/receipts"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open receipt scanner & library in a new tab →
+        </a>
       )}
       {busy && (
         <p className="form-hint" role="status">

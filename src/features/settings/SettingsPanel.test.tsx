@@ -9,6 +9,7 @@ import { afterEach, beforeEach, it, expect, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { SettingsPanel } from "./SettingsPanel";
 import { useStore } from "../../store/useStore";
+import { receiptFixture } from "../../test/receiptFixture";
 import { legacyFixture } from "../../test/legacyFixture";
 import { emptyWorkspace } from "../../lib/workspace";
 import { serializeBackup, parseBackup } from "../../lib/backup";
@@ -19,7 +20,13 @@ beforeEach(async () => {
     profile: { name: "River", createdAt: "2027-01-01" },
   };
   await writeData(data);
-  useStore.setState({ ...data, ready: true, loadError: false, error: "" });
+  useStore.setState({
+    ...data,
+    receiptLibrary: undefined,
+    ready: true,
+    loadError: false,
+    error: "",
+  });
 });
 afterEach(() => {
   cleanup();
@@ -96,4 +103,36 @@ it("rejects malformed restore files without changing saved data", async () => {
     "valid SplitSmart JSON backup",
   );
   expect((await readData())!.groups).toEqual([]);
+});
+
+it("includes the standalone receipt library in the downloadable workspace backup", async () => {
+  await useStore.getState().saveReceipt(receiptFixture);
+  const create = vi.fn<(blob: Blob) => string>(() => "blob:receipt-backup");
+  Object.defineProperty(URL, "createObjectURL", {
+    configurable: true,
+    value: create,
+  });
+  Object.defineProperty(URL, "revokeObjectURL", {
+    configurable: true,
+    value: vi.fn(),
+  });
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  render(
+    <MemoryRouter>
+      <SettingsPanel
+        dark={false}
+        onTheme={() => {}}
+        exportCSV={() => {}}
+        onNotice={() => {}}
+      />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Download backup" }));
+  const raw = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(create.mock.calls[0][0]);
+  });
+  expect(parseBackup(raw).receiptLibrary?.[0].id).toBe(receiptFixture.id);
 });

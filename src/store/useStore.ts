@@ -1,3 +1,8 @@
+import {
+  saveLibraryReceipt,
+  receiptExpense,
+  receiptEntries,
+} from "../lib/receipt-library";
 import { recordSettlement } from "../lib/settlements";
 import {
   validateExpense,
@@ -26,6 +31,7 @@ import type {
   SettlementSnapshot,
   Profile,
   MemberProfile,
+  StoredReceipt,
 } from "../types";
 import {
   emptyWorkspace,
@@ -34,6 +40,12 @@ import {
 } from "../lib/workspace";
 import { readData, updateData } from "../lib/db";
 export interface State extends AppData {
+  saveReceipt: (record: StoredReceipt) => Promise<void>;
+  deleteReceipt: (id: string) => Promise<void>;
+  convertReceipt: (
+    id: string,
+    options: Parameters<typeof receiptExpense>[2],
+  ) => Promise<void>;
   importBackup: (data: AppData) => Promise<void>;
   ready: boolean;
   loadError: boolean;
@@ -90,6 +102,9 @@ export function createWorkspaceStore() {
       groups: get().groups,
       expenses: get().expenses,
       settlements: get().settlements,
+      ...(get().receiptLibrary !== undefined
+        ? { receiptLibrary: get().receiptLibrary }
+        : {}),
     });
     const persist = (update: (current: AppData) => AppData) => {
       const task = queue.then(async () => {
@@ -110,6 +125,7 @@ export function createWorkspaceStore() {
     };
     return {
       ...emptyWorkspace(),
+      receiptLibrary: undefined,
       ready: false,
       loadError: false,
       error: "",
@@ -124,6 +140,7 @@ export function createWorkspaceStore() {
             set({
               ...emptyWorkspace(),
               profile: undefined,
+              receiptLibrary: undefined,
               ...saved,
               ready: true,
               loadError: false,
@@ -141,6 +158,31 @@ export function createWorkspaceStore() {
         })();
         return initialization;
       },
+      saveReceipt: (record) =>
+        persist((current) => saveLibraryReceipt(current, record)),
+      deleteReceipt: (id) =>
+        persist((current) => {
+          if (
+            receiptEntries(current).find((e) => e.record.id === id)?.expenseIds
+              .length
+          )
+            throw new Error(
+              "This receipt is attached to an expense. Its history must be preserved.",
+            );
+          return {
+            ...current,
+            receiptLibrary: (current.receiptLibrary || []).filter(
+              (r) => r.id !== id,
+            ),
+          };
+        }),
+      convertReceipt: (id, options) =>
+        persist((current) => {
+          const expense = receiptExpense(current, id, options);
+          const next = { ...current, expenses: [expense, ...current.expenses] };
+          assertRemovedMembersSettled(next, expense.groupId);
+          return next;
+        }),
       importBackup: (incoming) =>
         persist((current) => mergeBackup(current, incoming)),
       saveProfile: (name) =>
@@ -422,6 +464,7 @@ export function createWorkspaceStore() {
             set({
               ...emptyWorkspace(),
               profile: undefined,
+              receiptLibrary: undefined,
               ...saved,
               error: "",
             });

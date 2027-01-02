@@ -221,6 +221,7 @@ export function ExpenseForm({
       date,
       notes: notes.trim() || undefined,
       receipts: receipts.length ? receipts : undefined,
+      sourceReceiptId: original?.sourceReceiptId,
       recurring: recurrence,
       recurringSourceId: original?.recurringSourceId,
       recurringOccurrence: original?.recurringOccurrence,

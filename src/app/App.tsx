@@ -21,6 +21,7 @@ export default function App() {
       "/expenses": "Your expenses",
       "/balances": "Your balances",
       "/analytics": "Spending analytics",
+      "/receipts": "Receipt library",
       "/settings": "Workspace settings",
     };
     document.title = `${titles[pathname] || (pathname.startsWith("/groups/") ? "Group workspace" : "Page not found")} · SplitSmart`;
@@ -84,6 +85,7 @@ export default function App() {
         "expenses",
         "balances",
         "analytics",
+        "receipts",
         "settings",
       ].map((path) => (
         <Route key={path} path={`/${path}`} element={protectedWorkspace} />

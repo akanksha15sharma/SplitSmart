@@ -173,6 +173,9 @@ it("confirms a due recurring entry, advances dates, and pauses and resumes the s
   ).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Pause" }));
   await screen.findByText("Paused");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Resume" })).toBeEnabled(),
+  );
   fireEvent.click(screen.getByRole("button", { name: "Resume" }));
   await screen.findByText("Next 2027-02-01");
   expect(

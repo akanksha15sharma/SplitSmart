@@ -309,6 +309,13 @@ export function validateExpense(e: Expense, group?: Group) {
     (typeof e.notes !== "string" || e.notes.length > 2000)
   )
     fail("Keep notes under 2,001 characters.");
+  if (
+    e.sourceReceiptId !== undefined &&
+    (typeof e.sourceReceiptId !== "string" ||
+      !e.sourceReceiptId ||
+      e.sourceReceiptId.length > 300)
+  )
+    fail("Invalid source receipt ID.");
   expenseAllocations(e);
   payerAllocations(e);
   validateReceipts(e.receipts);
