@@ -6264,3 +6264,631 @@ th {
     font-size: 11px;
   }
 }
+
+/* Settlement center */
+.settlement-center {
+  display: grid;
+  gap: 28px;
+}
+.settlement-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.settlement-summary article {
+  display: flex;
+  gap: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 24px;
+}
+.settlement-summary article > div {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.settlement-summary span,
+.settlement-summary small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.settlement-summary strong {
+  font-size: 29px;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+.settlement-summary .summary-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--active);
+  color: var(--green);
+  flex-shrink: 0;
+}
+.settlement-summary .orange {
+  background: var(--soft);
+  color: #b5723f;
+}
+.settlement-summary .neutral {
+  background: var(--soft);
+  color: var(--muted);
+}
+.settlement-scope,
+.settlement-scope-actions,
+.debt-optimization-summary,
+.debt-optimization-summary > div,
+.debt-graph-toolbar,
+.settlement-success {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  justify-content: space-between;
+}
+.settlement-scope h2 {
+  font-size: 23px;
+  letter-spacing: -0.6px;
+  margin: 8px 0;
+}
+.settlement-scope p,
+.section-title p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.settlement-scope-actions label,
+.debt-graph-toolbar label {
+  display: grid;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.settlement-center select,
+.settlement-history input {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  min-width: 0;
+  color: var(--text);
+  font-size: 12px;
+}
+.settlement-scope-actions select {
+  max-width: 230px;
+}
+.debt-optimization-summary {
+  border: 1px solid var(--border);
+  background: var(--active);
+  padding: 22px;
+  border-radius: 14px;
+}
+.debt-optimization-summary h3 {
+  font-size: 16px;
+}
+.debt-optimization-summary p {
+  font-size: 12px;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.optimization-icon {
+  color: var(--green);
+}
+.debt-graph-toolbar {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.debt-graph-toolbar .text-link {
+  margin-left: auto;
+}
+.debt-graphs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.debt-graph-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.graph-after {
+  border-color: color-mix(in srgb, var(--green) 40%, var(--border));
+}
+.graph-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 22px 0;
+  color: var(--green);
+}
+.graph-card-heading h3 {
+  font-size: 18px;
+  color: var(--text);
+  margin-top: 8px;
+}
+.graph-card-heading .eyebrow {
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+.debt-graph-scroll {
+  overflow: auto;
+}
+.debt-graph-scroll svg {
+  display: block;
+  width: 100%;
+  min-width: 330px;
+}
+.graph-edge {
+  color: var(--muted);
+  transition: opacity 0.2s;
+}
+.graph-edge > path {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.graph-after .graph-edge > path {
+  stroke: var(--green);
+}
+.graph-edge-selected > path {
+  stroke-width: 3;
+}
+.graph-muted {
+  opacity: 0.12;
+}
+.graph-edge-label rect {
+  fill: var(--surface);
+  stroke: var(--border);
+}
+.graph-edge-label text {
+  fill: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.graph-node {
+  cursor: pointer;
+  outline: none;
+}
+.graph-node circle {
+  fill: var(--soft);
+  stroke: var(--border);
+  stroke-width: 2;
+  transition:
+    fill 0.2s,
+    stroke 0.2s;
+}
+.graph-node:hover circle,
+.graph-node:focus-visible circle,
+.graph-node-selected circle {
+  fill: var(--active);
+  stroke: var(--green);
+  stroke-width: 3;
+}
+.graph-initials {
+  fill: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+}
+.graph-member-name {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.graph-member-balance {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.graph-help {
+  margin: 0 22px 18px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.graph-text-list {
+  padding: 16px 22px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+}
+.graph-text-list summary,
+.optimization-explainer summary,
+.settlement-history summary {
+  cursor: pointer;
+  color: var(--green);
+}
+.graph-text-list button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.graph-text-list button[aria-pressed="true"] {
+  color: var(--green);
+}
+.graph-empty {
+  padding: 65px 24px;
+  text-align: center;
+  color: var(--green);
+  min-height: 290px;
+}
+.graph-empty h4 {
+  margin: 16px 0 8px;
+  color: var(--text);
+}
+.graph-empty p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.optimization-explainer {
+  padding: 18px 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 12px;
+}
+.optimization-explainer p {
+  line-height: 1.8;
+  margin-top: 12px;
+  color: var(--muted);
+}
+.repayment-plan,
+.settlement-history {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  min-width: 0;
+}
+.repayment-plan .section-title,
+.settlement-history .section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.repayment-plan h2,
+.settlement-history h2 {
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.checkbox-label input,
+.payment-size input {
+  accent-color: var(--green);
+}
+.repayment-rows article {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+}
+.repayment-route {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  font-size: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.repayment-route svg {
+  color: var(--muted);
+}
+.repayment-amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.settlement-history-filters {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.settlement-history-filters .search-field {
+  display: flex;
+  align-items: center;
+  flex: 1 1 200px;
+  gap: 7px;
+  background: var(--surface);
+}
+.settlement-history-filters label {
+  display: grid;
+  gap: 5px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.settlement-history-filters .search-field input {
+  border: 0;
+  background: transparent;
+  width: 100%;
+  padding: 5px;
+}
+.settlement-history-filters .text-link {
+  font-size: 11px;
+  padding: 10px 0;
+}
+.settlement-history-record {
+  display: flex;
+  gap: 14px;
+  border-top: 1px solid var(--border);
+  padding: 20px 0;
+}
+.settlement-record-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  background: var(--active);
+  color: var(--green);
+  border-radius: 50%;
+}
+.settlement-record-main {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.settlement-record-main h3 {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.settlement-record-main p,
+.payment-reference {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.payment-reference {
+  display: block;
+  margin-top: 6px;
+}
+.settlement-record-main details {
+  margin-top: 12px;
+  font-size: 11px;
+}
+.settlement-record-main dl {
+  display: grid;
+  gap: 10px;
+}
+.settlement-record-main dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settlement-record-main dt {
+  color: var(--muted);
+}
+.settlement-record-main dd {
+  margin: 0;
+}
+.settlement-record-end {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 12px;
+}
+.settlement-record-end strong {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.settlement-success {
+  justify-content: flex-start;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--active);
+  color: var(--green);
+}
+.settlement-success p {
+  font-size: 12px;
+  line-height: 1.7;
+  margin-top: 5px;
+  color: var(--muted);
+}
+.settlement-success .button {
+  margin-left: auto;
+}
+.payment-size {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.payment-size legend {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 0 5px;
+}
+.payment-size label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.payment-size input {
+  width: auto;
+}
+.payment-review {
+  display: grid;
+  gap: 20px;
+}
+.review-kicker {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--green);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.payment-review h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+}
+.payment-review-amount {
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: -1.5px;
+}
+.payment-review dl {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+.payment-review dl > div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 15px;
+  font-size: 12px;
+}
+.payment-review dt {
+  color: var(--muted);
+}
+.payment-review dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.payment-review-balances {
+  padding: 18px;
+  background: var(--soft);
+  border-radius: 10px;
+  font-size: 12px;
+}
+.payment-review-balances > span {
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.payment-review-balances p {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: 12px;
+}
+.local-payment-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.payment-review-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+@media (max-width: 1100px) {
+  .settlement-summary article {
+    padding: 18px;
+    gap: 10px;
+  }
+  .settlement-summary strong {
+    font-size: 25px;
+  }
+  .settlement-scope {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .debt-graphs {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .settlement-center {
+    gap: 20px;
+  }
+  .settlement-summary {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .settlement-summary article {
+    padding: 18px;
+  }
+  .settlement-summary article > div {
+    grid-template-columns: 1fr auto;
+    flex: 1;
+    align-items: center;
+  }
+  .settlement-summary small {
+    grid-column: 1/-1;
+  }
+  .settlement-scope-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .settlement-scope-actions label {
+    flex: 1;
+  }
+  .settlement-scope-actions select {
+    max-width: 100%;
+  }
+  .debt-optimization-summary {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 18px;
+  }
+  .debt-graph-toolbar .text-link {
+    margin-left: 0;
+  }
+  .repayment-plan,
+  .settlement-history {
+    padding: 18px;
+  }
+  .repayment-plan .section-title {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .repayment-rows article {
+    flex-wrap: wrap;
+  }
+  .repayment-route {
+    flex-basis: 70%;
+  }
+  .repayment-rows .button {
+    margin-left: auto;
+  }
+  .settlement-history-record {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .settlement-record-end {
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-left: 44px;
+  }
+  .settlement-history-filters select {
+    width: 100%;
+  }
+  .settlement-success {
+    flex-wrap: wrap;
+  }
+  .settlement-success .button {
+    margin-left: 0;
+  }
+}
+
+.balance-preserved {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--green);
+  white-space: nowrap;
+}

@@ -1,10 +1,9 @@
+import { SettlementCenter } from "../features/settlements/SettlementCenter";
 import { expenseCSV } from "../lib/expense-export";
 import { GroupDetail } from "../features/groups/GroupDetail";
-import { memberLabel } from "../lib/groups";
 import { useMobileNavigation } from "../hooks/useMobileNavigation";
 import { downloadFile } from "../lib/backup";
 import { initials } from "../lib/workspace";
-import { EmptyState } from "../components/EmptyState";
 import { GroupForm } from "../features/groups/GroupForm";
 import { SettingsPanel } from "../features/settings/SettingsPanel";
 import { DashboardInsights } from "../features/dashboard/DashboardInsights";
@@ -20,7 +19,6 @@ import {
   useParams,
 } from "react-router-dom";
 import {
-  ArrowRight,
   Plus,
   LayoutDashboard,
   Users,
@@ -28,7 +26,6 @@ import {
   ArrowLeftRight,
   Settings,
   ChevronRight,
-  UsersRound,
   Sun,
   Moon,
   Check,
@@ -37,8 +34,8 @@ import {
   X,
 } from "lucide-react";
 import { useStore } from "../store/useStore";
-import { money, today } from "../lib/utils";
-import { balances, debts } from "../lib/finance";
+
+import { balances } from "../lib/finance";
 import { Button } from "../components/ui/button";
 import { Dialog } from "../components/ui/dialog";
 import { ExpenseForm } from "../features/expenses/ExpenseForm";
@@ -57,7 +54,7 @@ export default function Workspace({
   onTheme: () => void;
 }) {
   const store = useStore();
-  const { groups, expenses, settlements, profile, error } = store;
+  const { groups, expenses, profile, error } = store;
   const name = profile?.name || "You";
   const avatar = initials(name);
   const { pathname } = useLocation();
@@ -90,14 +87,12 @@ export default function Workspace({
     setExpenseModal(true);
   };
   const [groupModal, setGroupModal] = useState(false);
-  const [settleModal, setSettleModal] = useState(false);
   const [notice, setNotice] = useState<{
     message: string;
     kind: "success" | "error";
   } | null>(null);
   const notify = (message: string, kind: "success" | "error" = "success") =>
     setNotice({ message, kind });
-  const [saving, setSaving] = useState(false);
   useEffect(() => {
     setMenu(false);
     setQuery("");
@@ -409,96 +404,7 @@ export default function Workspace({
               />
             )}
             {page === "balances" && (
-              <>
-                <div className="balance-heading">
-                  <p>
-                    Settlements record payments you’ve made outside SplitSmart.
-                  </p>
-                  <Button
-                    disabled={
-                      !groups.some((g) =>
-                        debts(store, g.id).some(
-                          (d) => d.from === "You" || d.to === "You",
-                        ),
-                      )
-                    }
-                    onClick={() => setSettleModal(true)}
-                  >
-                    <ArrowLeftRight size={17} />
-                    Settle up
-                  </Button>
-                </div>
-                {!groups.length && (
-                  <EmptyState
-                    icon={UsersRound}
-                    title="Balances start with your people"
-                    description="Create a group and add an expense. We’ll work out who owes what, down to the last cent."
-                    action="Create your first group"
-                    onAction={() => setGroupModal(true)}
-                  />
-                )}
-                <div className="balance-grid">
-                  {activeGroups.map((g) => (
-                    <div className="balance-card" key={g.id}>
-                      <h2>
-                        {g.emoji} {g.name}
-                      </h2>
-                      {debts(store, g.id).length ? (
-                        debts(store, g.id).map((d, i) => (
-                          <div className="debt-row" key={i}>
-                            <span>
-                              {memberLabel(g, d.from, profile)}{" "}
-                              <ArrowRight size={14} />{" "}
-                              {memberLabel(g, d.to, profile)}
-                            </span>
-                            <strong>{money(d.amount)}</strong>
-                          </div>
-                        ))
-                      ) : (
-                        <p className="green-text">
-                          {expenses.some((e) => e.groupId === g.id)
-                            ? "All settled up."
-                            : "No expenses yet. Add one to start tracking this group."}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <div className="section-title history-title">
-                  <h2>Settlement history</h2>
-                </div>
-                {settlements.length ? (
-                  settlements.map((s) => (
-                    <div className="settlement-row" key={s.id}>
-                      <Check size={17} />
-                      <span>
-                        {memberLabel(
-                          groups.find((g) => g.id === s.groupId),
-                          s.from,
-                          profile,
-                        )}{" "}
-                        paid{" "}
-                        {memberLabel(
-                          groups.find((g) => g.id === s.groupId),
-                          s.to,
-                          profile,
-                        )}
-                        <small>
-                          {groups.find((g) => g.id === s.groupId)?.name} ·{" "}
-                          {s.date}
-                        </small>
-                      </span>
-                      <strong>{money(s.amount)}</strong>
-                    </div>
-                  ))
-                ) : (
-                  <div className="empty-state">
-                    <ArrowLeftRight />
-                    <h3>A fresh start</h3>
-                    <p>Your recorded settlements will appear here.</p>
-                  </div>
-                )}
-              </>
+              <SettlementCenter onCreateGroup={() => setGroupModal(true)} />
             )}
             {page === "settings" && (
               <SettingsPanel
@@ -578,61 +484,6 @@ export default function Workspace({
             selectGroup(id);
           }}
         />
-      </Dialog>
-      <Dialog
-        open={settleModal}
-        onOpenChange={setSettleModal}
-        title="A clean slate feels good"
-        description="Record a payment you’ve already made. No money is transferred."
-      >
-        <div className="settle-options">
-          {groups.flatMap((g) =>
-            debts(store, g.id)
-              .filter((d) => d.from === "You" || d.to === "You")
-              .map((d, i) => (
-                <div className="settle-option" key={g.id + i}>
-                  <div>
-                    <strong>
-                      {memberLabel(g, d.from, profile)} →{" "}
-                      {memberLabel(g, d.to, profile)}
-                    </strong>
-                    <small>
-                      {g.emoji} {g.name} · {money(d.amount)}
-                    </small>
-                  </div>
-                  <Button
-                    disabled={saving}
-                    size="sm"
-                    onClick={async () => {
-                      setSaving(true);
-                      try {
-                        await store.settle({
-                          id: crypto.randomUUID(),
-                          groupId: g.id,
-                          ...d,
-                          date: today(),
-                        });
-                        setSettleModal(false);
-                        notify("Payment recorded. All looking better!");
-                      } catch {
-                        notify(
-                          "Could not save payment. Please try again.",
-                          "error",
-                        );
-                      } finally {
-                        setSaving(false);
-                      }
-                    }}
-                  >
-                    Record payment
-                  </Button>
-                </div>
-              )),
-          )}
-          {!groups.some((g) =>
-            debts(store, g.id).some((d) => d.from === "You" || d.to === "You"),
-          ) && <p>You’re all settled up!</p>}
-        </div>
       </Dialog>
       {notice && (
         <div

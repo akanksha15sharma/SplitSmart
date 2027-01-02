@@ -1,9 +1,8 @@
+import { recordSettlement } from "../lib/settlements";
 import {
   validateExpense,
   validateRecurringIdentities,
   payerIds,
-  decimalUnits,
-  validDate,
 } from "../lib/expense-engine";
 import { nextRecurringDate, recurringComplete } from "../lib/recurrence";
 import { today } from "../lib/utils";
@@ -17,7 +16,6 @@ import {
   memberProfile,
 } from "../lib/groups";
 import { balances } from "../lib/finance";
-import { debts } from "../lib/finance";
 import { mergeBackup } from "../lib/backup";
 import { create } from "zustand";
 import type {
@@ -25,6 +23,7 @@ import type {
   Expense,
   Group,
   Settlement,
+  SettlementSnapshot,
   Profile,
   MemberProfile,
 } from "../types";
@@ -75,7 +74,11 @@ export interface State extends AppData {
   ) => Promise<void>;
   removeMember: (groupId: string, id: string) => Promise<void>;
   restoreMember: (groupId: string, id: string) => Promise<void>;
-  settle: (settlement: Settlement) => Promise<void>;
+  settle: (
+    settlement: Settlement,
+    expected?: SettlementSnapshot,
+  ) => Promise<void>;
+  refresh: () => Promise<void>;
 }
 // A factory keeps initialization and write queues isolated in tests and future workspaces.
 export function createWorkspaceStore() {
@@ -411,40 +414,28 @@ export function createWorkspaceStore() {
             ),
           };
         }),
-      settle: (s) =>
-        persist((current) => {
-          if (
-            typeof s.amount !== "number" ||
-            !validDate(s.date) ||
-            decimalUnits(s.amount, 2, "Payment amount", 1_000_000_000_000) <= 0
-          )
-            throw new Error("Choose a valid payment amount and date.");
-          requireGroup(current, s.groupId, false);
-          if (
-            typeof s.id !== "string" ||
-            !s.id ||
-            current.settlements.some((existing) => existing.id === s.id)
-          )
-            throw new Error(
-              "This payment is already recorded or has an invalid ID.",
-            );
-          const outstanding = debts(current, s.groupId).find(
-            (debt) => debt.from === s.from && debt.to === s.to,
+      refresh: () => {
+        const task = queue.then(async () => {
+          const saved = await readData();
+          if (saved) {
+            validateWorkspace(saved);
+            set({
+              ...emptyWorkspace(),
+              profile: undefined,
+              ...saved,
+              error: "",
+            });
+          }
+        });
+        queue = task.catch(() => {});
+        return task.catch(() => {
+          throw new Error(
+            "Could not refresh balances. Check browser storage and try again.",
           );
-          if (
-            !outstanding ||
-            decimalUnits(
-              outstanding.amount,
-              2,
-              "Outstanding amount",
-              1_000_000_000_000,
-            ) !== decimalUnits(s.amount, 2, "Payment amount", 1_000_000_000_000)
-          )
-            throw new Error(
-              "This balance has changed. Refresh your workspace before recording the payment.",
-            );
-          return { ...current, settlements: [s, ...current.settlements] };
-        }),
+        });
+      },
+      settle: (s, expected) =>
+        persist((current) => recordSettlement(current, s, expected)),
     };
   });
 }

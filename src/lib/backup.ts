@@ -1,3 +1,4 @@
+import { validateSettlementHistory } from "./settlements";
 import {
   validateExpense,
   decimalUnits,
@@ -158,6 +159,7 @@ export function parseBackup(raw: string): AppData {
       groups.find((g) => g.id === e.groupId),
     );
   validateRecurringIdentities(expenses);
+  validateSettlementHistory(settlements, groups);
   for (const group of groups) assertRemovedMembersSettled(data, group.id);
   return data;
 }

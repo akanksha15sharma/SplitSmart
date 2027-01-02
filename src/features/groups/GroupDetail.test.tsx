@@ -197,7 +197,13 @@ it("confirms group-specific external payments and shows updated individual balan
   const dialog = screen.getByRole("dialog", {
     name: "Record an external payment",
   });
-  expect(within(dialog).getByText(/Sarah → River/)).toBeInTheDocument();
+  fireEvent.change(within(dialog).getByLabelText("Payment method"), {
+    target: { value: "bank" },
+  });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Review payment" }),
+  );
+  await within(dialog).findByRole("button", { name: "Confirm payment" });
   fireEvent.click(
     within(dialog).getByRole("button", { name: "Confirm payment" }),
   );

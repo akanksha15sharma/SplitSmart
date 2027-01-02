@@ -119,10 +119,12 @@ it("starts empty, completes optional onboarding, creates a group, and calculates
   expect(document.documentElement).toHaveClass("dark");
   fireEvent.click(screen.getByRole("link", { name: "Balances" }));
   fireEvent.click(screen.getByRole("button", { name: "Settle up" }));
+  fireEvent.change(screen.getByLabelText("Payment method"), {
+    target: { value: "cash" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Review payment" }));
   fireEvent.click(
-    within(screen.getByRole("dialog")).getAllByRole("button", {
-      name: "Record payment",
-    })[0],
+    await screen.findByRole("button", { name: "Confirm payment" }),
   );
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),

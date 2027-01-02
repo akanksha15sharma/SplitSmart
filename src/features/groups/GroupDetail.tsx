@@ -1,3 +1,5 @@
+import { SettlementForm } from "../settlements/SettlementForm";
+import { SettlementHistory } from "../settlements/SettlementHistory";
 import { expenseCSV } from "../../lib/expense-export";
 import { payerIds } from "../../lib/expense-engine";
 import { useState } from "react";
@@ -26,7 +28,7 @@ import {
 } from "../../lib/groups";
 import { balances, debts } from "../../lib/finance";
 import { initials } from "../../lib/workspace";
-import { money, today } from "../../lib/utils";
+import { money } from "../../lib/utils";
 import { downloadFile } from "../../lib/backup";
 import { Button } from "../../components/ui/button";
 import { Dialog } from "../../components/ui/dialog";
@@ -55,11 +57,16 @@ export function GroupDetail({
     ? params.get("tab")!
     : "overview";
   const [editing, setEditing] = useState(false);
+  const [paymentBusy, setPaymentBusy] = useState(false);
   const [member, setMember] = useState<{ id?: string } | null>(null);
   const [confirm, setConfirm] = useState<{
-    kind: "archive" | "remove" | "restore" | "payment";
+    kind: "archive" | "remove" | "restore";
     id?: string;
-    payment?: { from: string; to: string; amount: number };
+  } | null>(null);
+  const [payment, setPayment] = useState<{
+    from: string;
+    to: string;
+    amount: number;
   } | null>(null);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
@@ -326,6 +333,12 @@ export function GroupDetail({
               <div>
                 <h2>Who owes what</h2>
                 <p>Simplified payments within this group.</p>
+                <Link
+                  className="text-link"
+                  to={`/balances?group=${encodeURIComponent(group.id)}`}
+                >
+                  Open settlement center →
+                </Link>
               </div>
               <Link className="text-link" to="?tab=members">
                 Individual balances
@@ -348,7 +361,11 @@ export function GroupDetail({
                       disabled={busy}
                       onClick={() => {
                         setError("");
-                        setConfirm({ kind: "payment", payment: debt });
+                        setPayment({
+                          from: debt.from,
+                          to: debt.to,
+                          amount: debt.amount,
+                        });
                       }}
                     >
                       Record payment
@@ -466,37 +483,7 @@ export function GroupDetail({
             exportCSV={exportGroup}
             onEdit={onEditExpense}
           />
-          <section className="group-panel group-payment-history">
-            <div className="section-title">
-              <h2>Recorded payments</h2>
-              <span>External payments · no money transferred here</span>
-            </div>
-            {a.settlements.length ? (
-              <div className="group-recent">
-                {[...a.settlements]
-                  .sort((x, y) => y.date.localeCompare(x.date))
-                  .map((payment) => (
-                    <div className="group-payment-row" key={payment.id}>
-                      <Check size={17} />
-                      <span>
-                        <strong>
-                          {memberName(group, payment.from, store.profile)} →{" "}
-                          {memberName(group, payment.to, store.profile)}
-                        </strong>
-                        <small>{payment.date}</small>
-                      </span>
-                      <strong>{money(payment.amount)}</strong>
-                    </div>
-                  ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={Receipt}
-                title="No payments recorded"
-                description="When a balance is paid outside SplitSmart, record it from the group overview. Every recorded payment will stay in this history."
-              />
-            )}
-          </section>
+          <SettlementHistory groupId={group.id} />
         </>
       )}
       {tab === "analytics" && (
@@ -540,33 +527,54 @@ export function GroupDetail({
         )}
       </Dialog>
       <Dialog
+        open={!!payment}
+        busy={paymentBusy}
+        onOpenChange={(open) => {
+          if (!open && !paymentBusy) setPayment(null);
+        }}
+        title="Record an external payment"
+        description="Record a real payment made outside SplitSmart, in full or in part. No money is transferred here."
+      >
+        {payment && (
+          <SettlementForm
+            initialGroupId={group.id}
+            initialFrom={payment.from}
+            initialTo={payment.to}
+            initialAmount={payment.amount}
+            onBusyChange={setPaymentBusy}
+            onDone={() => {
+              setPayment(null);
+              showSuccess(
+                "Payment recorded. Balances and history are updated.",
+              );
+            }}
+          />
+        )}
+      </Dialog>
+      <Dialog
         open={!!confirm}
         busy={busy}
-        onOpenChange={(value) => {
-          if (!value && !busy) {
+        onOpenChange={(open) => {
+          if (!open && !busy) {
             setConfirm(null);
             setError("");
           }
         }}
         title={
-          confirm?.kind === "payment"
-            ? "Record an external payment"
-            : confirm?.kind === "archive"
-              ? archived
-                ? "Restore this group?"
-                : "Archive this group?"
-              : confirm?.kind === "remove"
-                ? "Remove this member?"
-                : "Restore this member?"
+          confirm?.kind === "archive"
+            ? archived
+              ? "Restore this group?"
+              : "Archive this group?"
+            : confirm?.kind === "remove"
+              ? "Remove this member?"
+              : "Restore this member?"
         }
         description={
-          confirm?.kind === "payment"
-            ? "Confirm a payment already made outside SplitSmart. No money is transferred."
-            : confirm?.kind === "archive"
-              ? "Expenses, members, balances, and recorded payments will all be preserved."
-              : confirm?.kind === "remove"
-                ? "They will be excluded from new expenses. Their profile and all financial history will remain available."
-                : "The same member profile and historical references will be used again."
+          confirm?.kind === "archive"
+            ? "Expenses, members, balances and recorded payments will all be preserved."
+            : confirm?.kind === "remove"
+              ? "This member will be excluded from new expenses. Their identity and financial history will be preserved."
+              : "Restore the same profile and historical references without creating a new identity."
         }
       >
         {confirm?.kind === "archive" && !archived && outstanding.length > 0 && (
@@ -575,18 +583,8 @@ export function GroupDetail({
             can be settled while the group is archived.
           </p>
         )}
-        {confirm?.kind === "payment" && (
-          <p className="confirmation-copy">
-            {(() => {
-              const payment = confirm.payment;
-              return payment
-                ? `${memberName(group, payment.from, store.profile)} → ${memberName(group, payment.to, store.profile)} · ${money(payment.amount)}`
-                : "This balance has changed. Close this dialog and try again.";
-            })()}
-          </p>
-        )}
         {error && (
-          <p className="form-error" role="alert">
+          <p role="alert" className="form-error">
             {error}
           </p>
         )}
@@ -608,20 +606,7 @@ export function GroupDetail({
               setBusy(true);
               setError("");
               try {
-                if (confirm.kind === "payment") {
-                  const payment = confirm.payment;
-                  if (!payment)
-                    throw new Error(
-                      "This balance has changed. Close this dialog and try again.",
-                    );
-                  await store.settle({
-                    ...payment,
-                    id: crypto.randomUUID(),
-                    groupId: group.id,
-                    date: today(),
-                  });
-                  showSuccess("Payment recorded.");
-                } else if (confirm.kind === "archive") {
+                if (confirm.kind === "archive") {
                   await store.archiveGroup(group.id, !archived);
                   showSuccess(
                     archived
@@ -656,15 +641,13 @@ export function GroupDetail({
           >
             {busy
               ? "Saving…"
-              : confirm?.kind === "payment"
-                ? "Confirm payment"
-                : confirm?.kind === "archive"
-                  ? archived
-                    ? "Restore group"
-                    : "Archive group"
-                  : confirm?.kind === "remove"
-                    ? "Remove member"
-                    : "Restore member"}
+              : confirm?.kind === "archive"
+                ? archived
+                  ? "Restore group"
+                  : "Archive group"
+                : confirm?.kind === "remove"
+                  ? "Remove member"
+                  : "Restore member"}
           </Button>
         </div>
       </Dialog>

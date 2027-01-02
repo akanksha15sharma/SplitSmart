@@ -78,7 +78,20 @@ export interface Expense {
   category: Category;
   date: string;
 }
+export type PaymentMethod =
+  "cash" | "bank" | "upi" | "card" | "paypal" | "other";
+export interface SettlementSnapshot {
+  fromCents: number;
+  toCents: number;
+}
 export interface Settlement {
+  method?: PaymentMethod;
+  reference?: string;
+  note?: string;
+  requestId?: string;
+  recordedAt?: string;
+  balanceBefore?: SettlementSnapshot;
+  balanceAfter?: SettlementSnapshot;
   id: string;
   groupId: string;
   from: string;
